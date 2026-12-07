@@ -67,7 +67,7 @@ tail -20 /root/vega-norte/actualizar.log
 rm /root/vega-norte/htpasswd && bash /root/vega-norte/repo/despliegue/ionos/instalar.sh
 ```
 
-**Conectar los formularios a n8n.** Edita `config.env` con `nano /root/vega-norte/config.env` y rellena, por ejemplo, `PUBLIC_WEBHOOK_CONTACTO=https://DOMINIO-DE-N8N/webhook/contacto` con la «Production URL» del nodo Webhook de n8n. Guarda con `Ctrl + O`, Enter, y sal con `Ctrl + X`. Después:
+**Formularios y n8n.** Sin configurar nada, cada formulario envía a la «Production URL» de su flujo _google en este mismo dominio: familias y «Completar datos de jugadores» a `/webhook/vn-potenciales-alta-google`, entrenadores también a ese webhook y contacto a `/webhook/vn-contacto-web-google`. Los flujos deben estar **publicados** en n8n. Para usar otra URL, o `demo` para dejar un formulario en modo demostración, edita `config.env` con `nano /root/vega-norte/config.env` (variables `PUBLIC_WEBHOOK_FAMILIAS`, `PUBLIC_WEBHOOK_ENTRENADORES` y `PUBLIC_WEBHOOK_CONTACTO`). Guarda con `Ctrl + O`, Enter, y sal con `Ctrl + X`. Después:
 
 ```bash
 bash /root/vega-norte/repo/despliegue/ionos/actualizar.sh --forzar

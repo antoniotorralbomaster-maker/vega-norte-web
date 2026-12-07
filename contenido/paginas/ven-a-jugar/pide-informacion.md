@@ -4,27 +4,29 @@ slug: /ven-a-jugar/pide-informacion
 seccion: Ven a jugar
 bloques: [17]
 fase: MVP
-publico: Familias y jugadores
-tono: "Claro y cercano. Explica quién rellena cada formulario."
-descripcion: "Pide información o una prueba en AD Vega Norte: un formulario para padres, madres y tutores y otro para jugadores de 14 años o más."
+publico: Padres, madres y tutores
+tono: "Claro y cercano. Pocos datos para empezar; el resto, cuando la familia quiera."
+descripcion: "Pide información o una prueba en AD Vega Norte. Solo necesitamos tus datos de contacto; los de tus hijos puedes dárnoslos ahora o más adelante."
 datos: [pruebas]
 ---
 
 # Pide información o una prueba
 
-Elige quién eres. Te respondemos en un máximo de 5 días laborables, hayas sido seleccionado o no.
+Déjanos tus datos y te respondemos en un máximo de 5 días laborables. Para empezar no necesitamos nada más.
 
-## Soy padre, madre o tutor
+## Cómo funciona
 
-Es el formulario para todas las edades. Si tu hijo o hija tiene menos de 14 años, tiene que rellenarlo la familia. Solo te pedimos tus datos de contacto y el nombre de pila de tu hijo o hija.
-
-Formulario `familias` (ver `datos/formularios.json`). Texto de ayuda sobre el consentimiento: «Para tratar los datos de tu hijo o hija necesitamos que seas su padre, madre o tutor legal. Solo te pedimos su nombre de pila y su año de nacimiento.»
+1. Nos dejas tu nombre y tu correo. Con eso ya podemos escribirte.
+2. Si quieres, añades a uno o varios de tus hijos. Es opcional: puedes hacerlo ahora o en cualquier momento desde la página [Completar datos de jugadores](/ven-a-jugar/completar-jugadores) o desde el enlace que te enviaremos por correo.
+3. Con sus datos, nuestro equipo técnico valora la categoría y el equipo que mejor le encajan y, si procede, os proponemos una fecha de prueba.
 
 ## Soy jugador de 14 o más
 
-Puedes pedir la prueba tú mismo. Aunque lo rellenes tú, te pedimos el nombre y el correo de tu padre, madre o tutor, porque en el club los menores participan con autorización de la familia.
+Si quieres hacer una prueba, pide a tu padre, madre o tutor que rellene este formulario. En el club los datos de los jugadores menores siempre nos los facilita su familia.
 
-Formulario `jugadores` (ver `datos/formularios.json`).
+## Tus datos
+
+Formulario `familias` (ver `datos/formularios.json`).
 
 ## Antes de enviar
 

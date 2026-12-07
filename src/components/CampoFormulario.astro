@@ -1,0 +1,86 @@
+---
+// Un campo del formulario genérico. Lo usan Formulario.astro (campos del
+// contacto, del entrenador…) y la plantilla de cada jugador.
+// Cada control lleva `data-destino` (ruta en el JSON para n8n), `data-etiqueta`
+// y `data-error` (id de la caja de error), que usa src/scripts/formulario.ts.
+import { opcionesDe, type Campo } from '../lib/formularios';
+
+interface Props {
+  campo: Campo;
+  /** Prefijo de los id: «f-familias» o «f-familias-j__N__» en la plantilla de jugador */
+  pref: string;
+}
+
+const { campo: c, pref } = Astro.props;
+const id = `${pref}-${c.nombre}`;
+const idError = `${id}-error`;
+const idAyuda = c.ayuda ? `${id}-ayuda` : undefined;
+const describe = [idAyuda, idError].filter(Boolean).join(' ');
+const datos = {
+  'data-destino': c.destino,
+  'data-etiqueta': c.etiqueta.replace(/ \(opcional\)$/, ''),
+  'data-error': idError,
+  'data-tipo': c.tipo,
+};
+const comunes = { id, name: c.nombre, required: c.obligatorio, 'aria-describedby': describe, ...datos };
+const condicional = c.mostrar_si
+  ? { 'data-mostrar-si-campo': c.mostrar_si.campo, 'data-mostrar-si-valor': c.mostrar_si.valor, hidden: true }
+  : {};
+---
+
+{
+  c.tipo === 'sino' ? (
+    <fieldset class="campo campo--sino" data-campo={c.nombre} {...condicional}>
+      <legend class="campo__etiqueta">
+        {c.etiqueta}
+        {c.obligatorio && <span class="campo__obligatorio" aria-hidden="true"> *</span>}
+      </legend>
+      {idAyuda && <p class="campo__ayuda texto-pequeno" id={idAyuda}>{c.ayuda}</p>}
+      <div class="campo__opciones">
+        {[['si', 'Sí'], ['no', 'No']].map(([valor, texto]) => (
+          <label class="campo__opcion">
+            <input type="radio" id={`${id}-${valor}`} name={`${pref}-${c.nombre}`} value={valor} required={c.obligatorio} aria-describedby={describe} {...datos} />
+            {texto}
+          </label>
+        ))}
+      </div>
+      <p class="campo__error" id={idError} hidden />
+    </fieldset>
+  ) : c.tipo === 'casilla' ? (
+    <div class="campo campo--casilla" data-campo={c.nombre} {...condicional}>
+      <input {...comunes} type="checkbox" />
+      <label for={id}>
+        {c.etiqueta}
+        {c.obligatorio && <span class="campo__obligatorio" aria-hidden="true"> *</span>}
+      </label>
+      <p class="campo__error" id={idError} hidden />
+    </div>
+  ) : (
+    <div class="campo" data-campo={c.nombre} {...condicional}>
+      <label class="campo__etiqueta" for={id}>
+        {c.etiqueta}
+        {c.obligatorio && <span class="campo__obligatorio" aria-hidden="true"> *</span>}
+      </label>
+      {idAyuda && <p class="campo__ayuda texto-pequeno" id={idAyuda}>{c.ayuda}</p>}
+      {c.tipo === 'textarea' ? (
+        <textarea {...comunes} rows="5" maxlength={c.max ?? 2000} />
+      ) : c.tipo === 'seleccion' ? (
+        <select {...comunes}>
+          <option value="">Elige una opción</option>
+          {opcionesDe(c).map((o) => <option value={o}>{o}</option>)}
+        </select>
+      ) : c.tipo === 'fecha' ? (
+        <input {...comunes} type="date" min="1900-01-01" autocomplete="off" data-edad-maxima={c.edad_maxima} data-regla={c.regla} />
+      ) : c.tipo === 'email' ? (
+        <input {...comunes} type="email" autocomplete={c.destino === 'contacto.email' ? 'email' : 'off'} maxlength="120" />
+      ) : c.tipo === 'tel' ? (
+        <input {...comunes} type="tel" autocomplete="tel" maxlength="20" />
+      ) : c.tipo === 'letra' ? (
+        <input {...comunes} type="text" maxlength={c.max ?? 3} autocomplete="off" class="campo--corto" />
+      ) : (
+        <input {...comunes} type="text" maxlength={c.max ?? 100} autocomplete={c.autocompletar ?? 'off'} />
+      )}
+      <p class="campo__error" id={idError} hidden />
+    </div>
+  )
+}

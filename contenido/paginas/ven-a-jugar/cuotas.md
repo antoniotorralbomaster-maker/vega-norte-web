@@ -50,7 +50,7 @@ Pack de 190 €: dos equipaciones de juego, chándal y mochila.
 - Segunda mensualidad, antes del 15 de noviembre.
 - Tercera mensualidad (en los equipos con tres pagos), antes del 15 de diciembre.
 
-Se paga por transferencia o domiciliación, indicando siempre el nombre del jugador y el año de nacimiento.
+Se paga por transferencia. En el concepto indica siempre el nombre completo del jugador, su equipo y la cuota, separados por puntos: por ejemplo, «Nombre Apellido Apellido. Alevín B. Matrícula».
 
 ## Campus
 

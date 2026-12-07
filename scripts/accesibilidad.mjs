@@ -49,6 +49,7 @@ const RUTAS = [
   '/ven-a-jugar/familias',
   '/ven-a-jugar/jugadores',
   '/ven-a-jugar/pide-informacion',
+  '/ven-a-jugar/completar-jugadores',
   '/ven-a-jugar/cuotas',
   '/ven-a-jugar/preguntas-frecuentes',
   '/cuerpo-tecnico/unete',
@@ -174,40 +175,142 @@ async function revisarMenuMovil(navegador) {
   await p.close();
 }
 
+// Rellena con valores válidos los controles visibles de `raiz` que estén vacíos.
+async function rellenar(raiz) {
+  for (const c of await raiz.locator('[data-destino]').all()) {
+    if (!(await c.isVisible())) continue;
+    const tipo = await c.evaluate((el) => (el.tagName === 'SELECT' ? 'select' : el.dataset.tipo === 'letra' ? 'letra' : el.type));
+    if (tipo === 'radio') {
+      const marcado = await c.evaluate((el) => !!el.form.querySelector(`input[name="${el.name}"]:checked`));
+      if (!marcado && (await c.getAttribute('value')) === 'si') await c.check();
+    } else if (tipo === 'checkbox') await c.check();
+    else if (await c.inputValue()) continue;
+    else if (tipo === 'select') await c.selectOption({ index: 1 });
+    else if (tipo === 'date') await c.fill('2016-04-12');
+    else if (tipo === 'email') await c.fill('prueba@correo.es');
+    else if (tipo === 'tel') await c.fill('600 000 000');
+    else if (tipo === 'letra') await c.fill('b');
+    else await c.fill('Prueba');
+  }
+}
+
+async function enviarYLeer(form, ruta) {
+  await form.locator('button[type=submit]').click();
+  const respuesta = await form.locator('.formulario__respuesta').textContent();
+  if (!/Modo demostración/.test(respuesta ?? '')) {
+    const resumen = await form.locator('.formulario__resumen').textContent();
+    error('formularios', `${ruta}: un envío válido no muestra el aviso de demostración («${respuesta}» / ${resumen?.trim()})`);
+    return {};
+  }
+  return JSON.parse((await form.locator('.formulario__carga pre').textContent()) ?? '{}');
+}
+
+const edadHace = (anios, dias = 0) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - anios);
+  d.setDate(d.getDate() + dias);
+  return d.toISOString().slice(0, 10);
+};
+
+async function axeEn(p, donde) {
+  await p.addScriptTag({ path: AXE });
+  const r = await p.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
+  for (const v of r.violations) error('axe', `${donde}: ${v.id} (${v.impact}) en ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')} — ${v.help}`);
+}
+
 async function revisarFormularios(navegador) {
-  const p = await navegador.newPage();
+  const p = await navegador.newPage({ viewport: { width: 360, height: 900 } });
   const envios = [];
   p.on('request', (r) => r.method() === 'POST' && envios.push(r.url()));
-  for (const [ruta, id] of [['/ven-a-jugar/pide-informacion', 'familias'], ['/ven-a-jugar/pide-informacion', 'jugadores'], ['/cuerpo-tecnico/unete', null], ['/contacto', null]]) {
+  const comprobar = (ruta, cond, msj) => cond || error('formularios', `${ruta}: ${msj}`);
+
+  for (const [ruta, id] of [['/ven-a-jugar/pide-informacion', 'familias'], ['/ven-a-jugar/completar-jugadores', 'completar-jugadores'], ['/cuerpo-tecnico/unete', 'entrenadores'], ['/contacto', 'contacto']]) {
     await p.goto(ORIGEN + ruta, { waitUntil: 'networkidle' });
-    const form = p.locator(id ? `form.formulario[data-formulario="${id}"]` : 'form.formulario');
+    const form = p.locator(`form.formulario[data-formulario="${id}"]`);
     if (await form.getAttribute('data-webhook')) {
       error('formularios', `${ruta}: la construcción tiene un webhook configurado; construye sin .env para probar el modo demostración`);
       continue;
     }
-    if (!(await form.locator('[data-demo]').isVisible())) error('formularios', `${ruta}: falta el aviso de modo demostración`);
-    if (await form.locator('input[type=checkbox]').first().isChecked()) error('formularios', `${ruta}: la casilla viene marcada`);
+    comprobar(ruta, await form.locator('[data-demo]').isVisible(), 'falta el aviso de modo demostración');
+    for (const c of await form.locator('input[type=checkbox]').all()) comprobar(ruta, !(await c.isChecked()), 'hay una casilla marcada por defecto');
+    comprobar(ruta, await form.locator('.capa').isVisible(), 'falta la primera capa de protección de datos (WEB-02)');
 
     // Vacío: debe mostrar errores
     await form.locator('button[type=submit]').click();
-    if (await form.locator('.formulario__resumen').isHidden()) error('formularios', `${ruta}: no valida un envío vacío`);
+    comprobar(ruta, await form.locator('.formulario__resumen').isVisible(), 'no valida un envío vacío');
 
-    // Relleno válido
-    for (const c of await form.locator('.campo input, .campo select, .campo textarea').all()) {
-      const tipo = await c.evaluate((el) => (el.tagName === 'SELECT' ? 'select' : el.type === 'checkbox' ? 'checkbox' : el.inputMode === 'numeric' ? 'anio' : el.type));
-      if (tipo === 'select') await c.selectOption({ index: 1 });
-      else if (tipo === 'checkbox') await c.check();
-      else if (tipo === 'anio') await c.fill(String(await c.getAttribute('data-min')));
-      else if (tipo === 'email') await c.fill('prueba@correo.es');
-      else if (tipo === 'tel') await c.fill('600 000 000');
-      else await c.fill('Prueba');
+    if (id === 'familias') {
+      // WEB-11/12: sin jugadores basta con el tutor y la declaración no aparece
+      comprobar(ruta, !(await form.locator('[data-campo=declara_tutor_legal]').isVisible()), 'la declaración de tutor aparece sin jugadores (WEB-12)');
+      await rellenar(form);
+      let carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.accion === 'alta' && carga.formulario === 'familias', 'accion/formulario incorrectos');
+      comprobar(ruta, typeof carga.fechaEnvio === 'string' && carga.versionPolitica === '1.0', 'faltan fechaEnvio o versionPolitica (WEB-07)');
+      comprobar(ruta, carga.aceptaPrivacidad === true && carga.consentimientoComercial === true, 'consentimientos mal montados');
+      comprobar(ruta, carga.contacto?.email === 'prueba@correo.es' && carga.contacto?.apellido1 === 'Prueba', 'contacto mal montado');
+      comprobar(ruta, Array.isArray(carga.jugadores) && carga.jugadores.length === 0 && !('declaraTutorLegal' in carga), 'sin jugadores no debe enviar jugadores ni declaración');
+      // Comunicaciones desmarcadas (WEB-05): se envía igual, con false
+      await form.locator('[name=consentimiento_comercial]').uncheck();
+      carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.consentimientoComercial === false, 'con la casilla de comunicaciones desmarcada debe enviarse false');
+
+      // Añadir dos jugadores, quitar el primero: renumeración, categoría propuesta y declaración
+      await form.getByRole('button', { name: 'Añadir un jugador' }).click();
+      comprobar(ruta, await form.locator('[data-campo=declara_tutor_legal]').isVisible(), 'con jugadores debe aparecer la declaración de tutor');
+      const j1 = form.locator('[data-jugador]').nth(0);
+      comprobar(ruta, await j1.locator('input').first().evaluate((el) => el === document.activeElement), 'el foco no va al jugador añadido');
+      await j1.locator('input[type=date]').fill('2016-04-12');
+      await j1.locator('input[type=date]').dispatchEvent('change');
+      comprobar(ruta, (await j1.locator('select[data-destino=categoria]').inputValue()) === 'Alevín', 'no propone la categoría por el año de nacimiento');
+      await form.getByRole('button', { name: 'Añadir otro jugador' }).click();
+      await axeEn(p, `${ruta} con jugadores`);
+      await form.locator('[data-jugador]').nth(0).getByRole('button', { name: /Quitar a este jugador/ }).click();
+      comprobar(ruta, (await form.locator('[data-jugador]').count()) === 1, 'no se quita el jugador');
+      comprobar(ruta, (await form.locator('[data-jugador] legend').first().textContent())?.includes('1'), 'no se renumeran los jugadores');
+      await form.locator('button[type=submit]').click();
+      comprobar(ruta, /Declaración/.test((await form.locator('.formulario__resumen').textContent()) ?? ''), 'con jugadores no exige la declaración de tutor');
+      await rellenar(form);
+      await form.locator('[data-jugador] input[type=date]').fill(edadHace(25));
+      await form.locator('button[type=submit]').click();
+      comprobar(ruta, await form.locator('.formulario__resumen').isVisible(), 'acepta un jugador de más de 19 años');
+      await form.locator('[data-jugador] input[type=date]').fill('2016-04-12');
+      carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.jugadores?.length === 1 && carga.declaraTutorLegal === true, 'jugadores o declaración mal montados');
+      comprobar(ruta, carga.jugadores?.[0]?.fechaNacimiento === '2016-04-12' && carga.jugadores?.[0]?.equipoLetra === 'B', 'datos del jugador mal montados');
+      // Máximo de 6
+      for (let i = 0; i < 6; i++) {
+        const b = form.getByRole('button', { name: /Añadir/ });
+        if (await b.isVisible()) await b.click();
+      }
+      comprobar(ruta, (await form.locator('[data-jugador]').count()) === 6, 'no limita a 6 jugadores');
+      comprobar(ruta, await form.locator('[data-maximo]').isVisible(), 'no avisa del máximo de jugadores');
+    } else if (id === 'completar-jugadores') {
+      comprobar(ruta, (await form.locator('[data-jugador]').count()) === 1, 'debe empezar con un jugador');
+      comprobar(ruta, !(await form.getByRole('button', { name: /Quitar/ }).isVisible()), 'no debe poder quitarse el único jugador');
+      await rellenar(form);
+      const carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.accion === 'actualizarJugadores' && carga.jugadores?.length === 1 && carga.declaraTutorLegal === true, 'carga de actualizarJugadores incorrecta');
+    } else if (id === 'entrenadores') {
+      // WEB-20..24: mayoría de edad y datos del tutor
+      comprobar(ruta, !(await form.locator('[data-campo=fecha_nacimiento]').isVisible()), 'pide la fecha de nacimiento antes de saber si es menor (WEB-24)');
+      await form.locator('input[type=radio][value=no]').check();
+      comprobar(ruta, await form.locator('[data-campo=nombre_tutor]').isVisible(), 'si es menor no pide los datos del tutor (WEB-23)');
+      await form.locator('[name=fecha_nacimiento]').fill(edadHace(15));
+      await rellenar(form);
+      await form.locator('button[type=submit]').click();
+      comprobar(ruta, /al menos 16 años/.test((await form.locator('.formulario__resumen').textContent()) ?? ''), 'no bloquea a un menor de 16 (WEB-22)');
+      await form.locator('[name=fecha_nacimiento]').fill(edadHace(17));
+      let carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.entrenador?.mayorEdad === false && carga.entrenador?.autorizacionTutor === true && carga.entrenador?.emailTutor, 'datos del menor mal montados');
+      await axeEn(p, `${ruta} menor de edad`);
+      await form.locator('input[type=radio][value=si]').check();
+      carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.entrenador?.mayorEdad === true && !('fechaNacimiento' in carga.entrenador) && !('nombreTutor' in carga.entrenador), 'un mayor de edad no debe enviar fecha ni tutor (WEB-24)');
+    } else {
+      await rellenar(form);
+      const carga = await enviarYLeer(form, ruta);
+      comprobar(ruta, carga.formulario === 'contacto' && carga.mensaje && carga.aceptaPrivacidad === true, 'carga de contacto incorrecta');
     }
-    await form.locator('button[type=submit]').click();
-    const respuesta = await form.locator('.formulario__respuesta').textContent();
-    if (!/Modo demostración/.test(respuesta ?? '')) error('formularios', `${ruta}: un envío válido no muestra el aviso de demostración («${respuesta}»)`);
-    const carga = JSON.parse((await form.locator('.formulario__carga pre').textContent()) ?? '{}');
-    for (const k of ['formulario', 'fecha_envio', 'origen_pagina', 'datos', 'consentimientos'])
-      if (!(k in carga)) error('formularios', `${ruta}: la carga no tiene «${k}»`);
   }
   if (envios.length) error('formularios', `en modo demostración se han enviado ${envios.length} peticiones POST`);
   await p.close();
@@ -234,7 +337,7 @@ try {
   parar();
 }
 
-console.log(`Revisadas ${RUTAS.length} páginas a ${ANCHOS.join(' y ')} px, teclado, menú móvil y 4 formularios.\n`);
+console.log(`Revisadas ${RUTAS.length} páginas a ${ANCHOS.join(' y ')} px, teclado, menú móvil y 4 formularios (con jugadores y entrenador menor).\n`);
 if (errores.length) {
   console.error(`Errores (${errores.length}):\n  ${errores.join('\n  ')}`);
   process.exit(1);

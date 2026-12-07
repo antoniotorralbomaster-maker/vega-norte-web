@@ -40,4 +40,6 @@ Para trabajar con menores, también como voluntario, la Ley Orgánica 8/2021 (ar
 
 ## Quiero unirme
 
+Puedes colaborar con nosotros desde los 16 años. Si tienes 16 o 17, te pediremos el nombre y el correo de tu padre, madre o tutor, que tiene que conocer y autorizar tu solicitud.
+
 Formulario `entrenadores` (ver `datos/formularios.json`). También puedes escribir a entrenadores@vega-norte.es.

@@ -6,12 +6,12 @@ bloques: [25]
 fase: MVP
 descripcion: "Cómo trata AD Vega Norte los datos personales de familias, jugadores, entrenadores y visitantes de la web."
 datos: [legal, proteccion]
-nota_interna: "Texto de caso de estudio sin revisión jurídica profesional. No se han citado artículos del RGPD. Antes de un uso real, revisar con un profesional."
+nota_interna: "Texto de caso de estudio sin revisión jurídica profesional. Antes de un uso real, revisar con un profesional. La versión debe coincidir con version_politica de datos/formularios.json y con Parametros.VersionPolitica de BD_Potenciales."
 ---
 
 # Política de privacidad
 
-Última actualización: 2 de noviembre de 2026.
+Versión 1.0. Última actualización: 7 de diciembre de 2026.
 
 ## Quién es el responsable
 
@@ -21,32 +21,38 @@ Asociación Deportiva Vega Norte, NIF G-87654321, Camino de la Vega s/n, 28108, 
 
 | Formulario | Datos | Finalidad |
 |---|---|---|
-| Familias | Nombre y correo del tutor, teléfono (opcional), nombre de pila y año de nacimiento del menor, club actual | Responder a la solicitud de información o de prueba |
-| Jugadores | Los mismos, más la posición | Organizar la prueba y contactar con la familia |
-| Entrenadores | Nombre, correo, teléfono (opcional), titulación y experiencia | Valorar la candidatura |
+| Pide información (familias) | Del padre, madre o tutor: nombre, apellidos, correo, teléfono (opcional) y el mensaje que quieras dejarnos | Responder a tu solicitud de información o de prueba |
+| Datos de los jugadores (opcional, en el mismo formulario o más adelante) | Del jugador: nombre, apellidos, fecha de nacimiento y categoría; y, si quieres, club y equipo en el que juega, división y posición | Orientarte sobre la categoría y el equipo que mejor le encajan y, si procede, proponer una fecha de prueba |
+| Entrenadores | Nombre, apellidos, correo, teléfono (opcional), titulación, experiencia, categoría que te interesa y si eres mayor de edad. Si tienes 16 o 17 años, también tu fecha de nacimiento y el nombre y el correo de tu padre, madre o tutor | Valorar tu candidatura |
 | Contacto | Nombre, correo y mensaje | Responder a tu mensaje |
+| Comunicaciones del club (casilla opcional) | Correo, nombre, fecha y versión de esta política en el momento de aceptar | Enviarte información y novedades del club |
 
-No pedimos apellidos, fotografías ni documentos de identidad de los menores en los formularios de la web.
+Los datos de los jugadores son opcionales: para pedir información basta con los datos del padre, madre o tutor. Nunca pedimos en la web documentos de identidad, fotografías ni datos de salud. Los mensajes de los formularios se envían al club por correo, pero no los guardamos en nuestra base de datos de solicitudes.
 
 ## Base de legitimación
 
-Tu consentimiento, que prestas al marcar la casilla de cada formulario. Puedes retirarlo en cualquier momento escribiendo a info@vega-norte.es.
+- Responder a tu solicitud y valorar a los jugadores o tu candidatura: tu propia petición, como paso previo a una posible incorporación al club.
+- Comunicaciones del club: tu consentimiento, que das marcando una casilla opcional y separada. Si no la marcas, atendemos tu solicitud igual. Puedes retirarlo en cualquier momento con el enlace de baja de cada correo o escribiendo a info@vega-norte.es. Dejar sin marcar la casilla en una solicitud posterior no retira un consentimiento anterior: para eso usa el enlace de baja.
 
 ## Menores
 
-El tratamiento de datos de un menor de 14 años solo se basa en el consentimiento de su padre, madre o tutor legal. En nuestros formularios para menores de cualquier edad pedimos siempre los datos del tutor y su autorización. Un menor de 14 años o más puede consentir por sí mismo el tratamiento de sus datos, pero en el club, para evitar dudas, la autorización la presta siempre la familia.
+Los datos de un jugador menor nos los facilita siempre su padre, madre o tutor legal, que declara serlo y estar autorizado al añadirlo. Si un jugador de 14 años o más quiere hacer una prueba, le pedimos que lo solicite su familia.
+
+En el cuerpo técnico solo aceptamos colaboradores desde los 16 años. Si tienes 16 o 17, tu padre, madre o tutor tiene que conocer y autorizar tu solicitud, y le enviamos copia de nuestras respuestas.
 
 ## Cuánto tiempo conservamos los datos
 
-Si no llegas a ser socio, jugador o miembro del cuerpo técnico, borramos tus datos a los 12 meses de tu último contacto. Si te incorporas, los conservaremos mientras dure tu relación con el club y el tiempo que exija la ley.
+Si no llegas a incorporarte al club, bloqueamos tus datos y los de los jugadores a los 12 meses de tu último contacto y después los suprimimos. Si te incorporas, pasan a la ficha del club y los conservamos mientras dure tu relación con nosotros y el tiempo que exija la ley.
 
 ## A quién comunicamos tus datos
 
-No cedemos tus datos a terceros salvo obligación legal. Usamos proveedores que tratan datos por nuestra cuenta, como el servicio de alojamiento de la web y de envío de correos, con los que mantenemos contrato.
+No cedemos tus datos a terceros salvo obligación legal. Usamos proveedores que los tratan por nuestra cuenta y con contrato: el alojamiento de la web y de nuestras automatizaciones, y un servicio de hoja de cálculo y correo en la nube. Alguno de estos proveedores puede tratar datos fuera del Espacio Económico Europeo; en ese caso lo hace con las garantías que exige la normativa, como el Marco de Privacidad de Datos entre la UE y EE. UU. o las cláusulas contractuales tipo de la Comisión Europea.
+
+No usamos tus datos para tomar decisiones automatizadas: las decisiones sobre pruebas, equipos y candidaturas las toman personas del club.
 
 ## Tus derechos
 
-Puedes pedir acceso, rectificación, supresión, oposición, limitación y portabilidad de tus datos escribiendo a info@vega-norte.es. Si no estás de acuerdo con nuestra respuesta, puedes reclamar ante la Agencia Española de Protección de Datos.
+Puedes pedir acceso, rectificación, supresión, oposición, limitación y portabilidad de tus datos, y retirar tu consentimiento, escribiendo a info@vega-norte.es. Te respondemos en el plazo de un mes. Si no estás de acuerdo con nuestra respuesta, puedes reclamar ante la Agencia Española de Protección de Datos.
 
 ## Protección de menores
 

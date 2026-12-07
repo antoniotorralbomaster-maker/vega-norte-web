@@ -1,19 +1,85 @@
-// Especificación de formularios (datos/formularios.json) y URL de cada webhook de n8n.
-import { formularios as spec } from './datos';
+// Especificación de formularios (datos/formularios.json), contrato con n8n y URL de cada webhook.
+import { club, formularios as spec } from './datos';
 
-export type Formulario = (typeof spec.formularios)[number];
-export type Campo = Formulario['campos'][number] & {
-  min?: number;
+export interface Campo {
+  nombre: string;
+  etiqueta: string;
+  tipo: 'texto' | 'email' | 'tel' | 'textarea' | 'seleccion' | 'fecha' | 'sino' | 'casilla' | 'letra';
+  obligatorio: boolean;
+  /** Ruta del dato en el JSON del webhook, p. ej. «contacto.email» */
+  destino: string;
   max?: number;
+  ayuda?: string;
   opciones?: string[];
-};
+  opciones_desde?: 'categorias' | 'division' | 'demarcacion';
+  autocompletar?: string;
+  edad_maxima?: number;
+  regla?: 'colaborador_menor';
+  mostrar_si?: { campo: string; valor: string };
+}
 
-export const respuestas = { ok: spec.respuesta_ok, error: spec.respuesta_error };
+export interface Consentimiento {
+  nombre: string;
+  texto: string;
+  obligatorio: boolean;
+  destino: string;
+  solo_con_jugadores?: boolean;
+}
+
+export interface BloqueJugadores {
+  minimo: number;
+  titulo: string;
+  intro: string;
+  enlace?: { texto: string; ruta: string };
+  boton_primero: string;
+  boton_otro: string;
+}
+
+export interface Formulario {
+  id: string;
+  titulo: string;
+  publico: string;
+  webhook_env: string;
+  fijos: Record<string, string>;
+  campos: Campo[];
+  jugadores?: BloqueJugadores;
+  primera_capa: keyof typeof spec.primera_capa;
+  consentimientos: Consentimiento[];
+  respuesta_ok: string;
+  respuesta_ok_sin_jugadores?: string;
+  respuesta_404?: string;
+  respuesta_404_enlace?: { texto: string; ruta: string };
+}
+
+export const respuestas = { error: spec.respuesta_error, rechazo: spec.respuesta_rechazo };
+export const versionPolitica = spec.version_politica;
+export const edadMinimaColaborador = spec.edad_minima_colaborador;
+export const maxJugadores = spec.max_jugadores;
+export const camposJugador = spec.campos_jugador as Campo[];
+
+/** Primera capa informativa de protección de datos (WEB-02). */
+export function primeraCapa(f: Formulario) {
+  return spec.primera_capa[f.primera_capa] as { titulo: string; texto: string }[];
+}
+
+/** Categorías del club con su rango de años de nacimiento (para proponer la categoría). */
+export const categorias = club.categorias.map((c) => {
+  const [desde, hasta] = c.nacidos.split('-').map(Number);
+  return { nombre: c.nombre, desde, hasta: hasta ?? desde };
+});
+
+/** Opciones de un desplegable: fijas en el campo o leídas de una lista común. */
+export function opcionesDe(c: Campo): string[] {
+  if (c.opciones) return c.opciones;
+  if (c.opciones_desde === 'categorias') return categorias.map((x) => x.nombre);
+  if (c.opciones_desde) return spec.listas[c.opciones_desde];
+  return [];
+}
 
 export function formulario(id: string): Formulario {
   const f = spec.formularios.find((x) => x.id === id);
   if (!f) throw new Error(`El formulario «${id}» no existe en datos/formularios.json`);
-  return f;
+  return f as Formulario;
 }
 
 /**
@@ -24,7 +90,7 @@ export function formulario(id: string): Formulario {
 export function webhookDe(f: Formulario): string | undefined {
   const valor = (import.meta.env as Record<string, string | undefined>)[f.webhook_env]?.trim();
   if (!valor) return undefined;
-  if (!/^https:\/\//.test(valor) && !/^http:\/\/localhost/.test(valor))
+  if (!/^https:\/\//.test(valor) && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(valor))
     throw new Error(`${f.webhook_env} debe ser una URL https (valor actual: «${valor}»)`);
   return valor;
 }
