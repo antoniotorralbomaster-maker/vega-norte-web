@@ -111,7 +111,7 @@ const config = {
             <legend class="jugador__titulo">Jugador <span data-numero>1</span></legend>
             <div class="jugador__campos">
               {camposJugador.map((c) => (
-                <CampoFormulario campo={c} pref={`${pref}-j__N__`} />
+                <CampoFormulario campo={c} pref={`${pref}-j__N__`} jugador />
               ))}
             </div>
             <p class="jugador__quitar">

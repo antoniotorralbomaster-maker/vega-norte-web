@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "comprobar": "node scripts/comprobar.mjs",
     "check": "astro build && node scripts/comprobar.mjs",
-    "accesibilidad": "node scripts/accesibilidad.mjs"
+    "accesibilidad": "node scripts/accesibilidad.mjs",
+    "integracion": "node scripts/integracion.mjs"
   },
   "engines": {
     "node": ">=20.3"

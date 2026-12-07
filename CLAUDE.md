@@ -33,6 +33,7 @@ Esta primera fase es **solo la parte estática**: páginas de contenido, diseño
 | `/ven-a-jugar/familias` | `ven-a-jugar/familias.md` | 13 |
 | `/ven-a-jugar/jugadores` | `ven-a-jugar/jugadores.md` | 14 |
 | `/ven-a-jugar/pide-informacion` | `ven-a-jugar/pide-informacion.md` | 17 |
+| `/ven-a-jugar/completar-jugadores` | `ven-a-jugar/completar-jugadores.md` | 17 |
 | `/ven-a-jugar/cuotas` | `ven-a-jugar/cuotas.md` | 15 |
 | `/ven-a-jugar/preguntas-frecuentes` | `ven-a-jugar/preguntas-frecuentes.md` | 16 |
 | `/cuerpo-tecnico/unete` | `cuerpo-tecnico/unete.md` | 18 |
@@ -56,9 +57,12 @@ Menú principal: Inicio · El club · Equipos · Ven a jugar · Cuerpo técnico 
 - Imágenes: no uses fotos de personas reales ni de menores. Mientras no haya imágenes propias, usa ilustraciones sencillas en los colores del club. Cada noticia lleva un campo `imagen.descripcion` que más adelante servirá para generar la imagen con IA.
 
 ## Reglas de menores (prevalecen sobre el diseño)
-- Nunca apellidos de menores en ninguna página, ficha ni dato de ejemplo.
+- Nunca apellidos de menores en ninguna página publicada, ficha ni dato de ejemplo.
 - Nunca un menor en primer plano. Nunca se señala a un menor por un error, expulsión o lesión.
-- Los formularios solo piden nombre de pila y año de nacimiento del menor, más los datos del tutor. Casilla de consentimiento obligatoria y sin marcar por defecto.
+- Los datos de un menor solo los aporta su padre, madre o tutor, en un bloque **opcional** del formulario de familias o en «Completar datos de jugadores», y siempre con la declaración de tutor legal (solo visible si hay jugadores). Del jugador solo se piden los datos del requisito WEB-10: nombre, apellidos, fecha de nacimiento y categoría; opcionalmente club, letra del equipo, división y posición. Nunca DNI, fotos ni datos de salud.
+- Casilla de privacidad obligatoria; casilla de comunicaciones opcional y separada. Ninguna casilla marcada por defecto.
+- Entrenadores: desde 16 años; con 16 o 17, datos y autorización del tutor (WEB-20..24).
+- Las reglas se comprueban en `scripts/comprobar.mjs` (sección 6) y `scripts/accesibilidad.mjs`. Fuente: documento «Requisitos legales · Web y flujos n8n de Potenciales».
 - Los datos de adultos del club (directiva, Delegada) son ficticios.
 
 ## Componentes que debes construir
@@ -71,11 +75,12 @@ Menú principal: Inicio · El club · Equipos · Ven a jugar · Cuerpo técnico 
 7. **Aviso de cookies** como componente preparado, desactivado mientras no haya cookies no necesarias (ver `legal/cookies.md`).
 
 ## Cómo dejar la web lista para n8n
-**Formularios.** Un componente único que construye cada formulario desde `datos/formularios.json`. Al enviar:
-- Valida en el navegador (obligatorios, correo, rango del año de nacimiento, casilla de consentimiento, campo trampa `honeypot` vacío).
-- Envía un `POST` con JSON a la URL de la variable de entorno indicada en `webhook_env` (por ejemplo `PUBLIC_WEBHOOK_FAMILIAS`). Carga: `{ formulario, fecha_envio, origen_pagina, datos: {...campos}, consentimientos: {...} }`.
-- Si la variable no existe, muestra un aviso discreto de «modo demostración» y **no envía nada**. Crea un `.env.example` con las cuatro variables vacías. Nunca subas un `.env` real.
-- Muestra `respuesta_ok` o `respuesta_error` sin recargar la página.
+**Formularios.** Un componente único (`Formulario.astro` + `CampoFormulario.astro`, lógica en `src/scripts/formulario.ts`) construye cada formulario desde `datos/formularios.json`. Al enviar:
+- Valida en el navegador (obligatorios, correo, teléfono, fechas y edades, consentimientos, campo trampa `honeypot` vacío). n8n lo vuelve a validar todo.
+- Envía un `POST` con JSON a la URL de la variable `webhook_env`. El JSON sigue el **contrato del webhook de n8n** (documento «Webhooks n8n _google»): cada campo lleva en `destino` su ruta (`contacto.email`, `entrenador.mayorEdad`, `jugadores[i].categoria`…), y se añaden `fijos`, `fechaEnvio` y `versionPolitica`. No cambies `destino` sin cambiar el flujo de n8n.
+- Si la variable no existe, muestra «modo demostración» y **no envía nada**. `.env.example` tiene las tres variables. Nunca subas un `.env` real. En el servidor, `actualizar.sh` usa por defecto las URL de producción.
+- Muestra `respuesta_ok`, los `errores` de n8n traducidos a las etiquetas del formulario (400/422), el aviso de 404 o `respuesta_error`, sin recargar la página.
+- `version_politica` debe coincidir con la versión publicada en `legal/privacidad.md` y con `Parametros.VersionPolitica` de BD_Potenciales.
 
 **Noticias.** Cada noticia es un fichero `contenido/noticias/AAAA-MM-DD-slug.md` con esta cabecera: `titulo`, `tipo` (`cronica`, `convocatoria` o `comunicado`), `fecha`, `categoria`, `equipo` (opcional), `rival`, `marcador`, `resultado` (`victoria`, `empate`, `derrota`, opcionales), `ejemplo` (opcional), `imagen: { descripcion, alt }`. No cambies este esquema sin avisar: n8n lo usará para crear ficheros nuevos. Un fichero nuevo en `main` debe bastar para publicar una noticia tras reconstruir la web.
 
@@ -85,7 +90,7 @@ Menú principal: Inicio · El club · Equipos · Ven a jugar · Cuerpo técnico 
 - Haz un plan breve y enséñalo antes de programar. Trabaja en ramas y abre un pull request por bloque grande; Antonio y Jorge revisan.
 - Escribe un `README.md` con cómo instalar, arrancar y construir la web.
 - No inventes datos, nombres ni cifras: todo sale de `datos/` y `contenido/`. Si falta algo, pregunta.
-- Cuando termines, comprueba: (1) todas las rutas del mapa funcionan, (2) ningún titular supera 6 palabras, (3) no hay apellidos de menores, (4) contraste y teclado, (5) vista de móvil a 360 px, (6) los formularios funcionan en modo demostración.
+- Cuando termines, comprueba: (1) todas las rutas del mapa funcionan, (2) ningún titular supera 6 palabras, (3) no hay apellidos de menores, (4) contraste y teclado, (5) vista de móvil a 360 px, (6) los formularios funcionan en modo demostración (`npm run accesibilidad`) y con webhook simulado (`npm run integracion`).
 
 ## Decisiones pendientes (no las tomes tú)
 - Dónde se despliega la web (Netlify, Vercel o GitHub Pages). Para GitHub Pages en repositorios privados, comprobar si exige un plan de pago.

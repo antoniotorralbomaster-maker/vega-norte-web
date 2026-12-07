@@ -9,9 +9,11 @@ interface Props {
   campo: Campo;
   /** Prefijo de los id: «f-familias» o «f-familias-j__N__» en la plantilla de jugador */
   pref: string;
+  /** Campo de la plantilla de jugador: su `name` lleva el número (jugador__N__-nombre) para no repetirse */
+  jugador?: boolean;
 }
 
-const { campo: c, pref } = Astro.props;
+const { campo: c, pref, jugador = false } = Astro.props;
 const id = `${pref}-${c.nombre}`;
 const idError = `${id}-error`;
 const idAyuda = c.ayuda ? `${id}-ayuda` : undefined;
@@ -22,7 +24,8 @@ const datos = {
   'data-error': idError,
   'data-tipo': c.tipo,
 };
-const comunes = { id, name: c.nombre, required: c.obligatorio, 'aria-describedby': describe, ...datos };
+const nombre = jugador ? `jugador__N__-${c.nombre}` : c.nombre;
+const comunes = { id, name: nombre, required: c.obligatorio, 'aria-describedby': describe, ...datos };
 const condicional = c.mostrar_si
   ? { 'data-mostrar-si-campo': c.mostrar_si.campo, 'data-mostrar-si-valor': c.mostrar_si.valor, hidden: true }
   : {};

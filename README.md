@@ -42,7 +42,7 @@ Construye la web y ejecuta `scripts/comprobar.mjs`, que revisa:
 - que ningún titular (H1-H3 o `.titular`) ni ningún `titulo` de contenido supera 6 palabras;
 - que el código solo usa colores y fuentes de `diseno/tokens.css`, sin degradados ni oro en texto;
 - que no hay emojis, `<iframe>` ni recursos externos (salvo Google Fonts);
-- que los formularios solo piden nombre de pila y año de nacimiento del menor, y que ninguna casilla viene marcada;
+- que los formularios cumplen los requisitos legales (datos permitidos del menor, privacidad obligatoria, comunicaciones opcionales, declaración de tutor solo con jugadores, versión de la política publicada) y que ninguna casilla viene marcada;
 - que ninguna indicación interna («Se genera…», «Nota interna», «(Fase 2)», `datos/…`) llega a la web;
 - que los correos, teléfonos y NIF escritos en los textos coinciden con `datos/club.json`;
 - que no hay ningún `.env` en git;
@@ -66,7 +66,7 @@ Abre todas las páginas a 360 px y a 1280 px y comprueba:
 - que no hay oro en ningún texto y que los colores de resultado solo están en marcadores y tablas;
 - el recorrido con teclado;
 - el menú móvil;
-- los cuatro formularios en modo demostración.
+- los cuatro formularios en modo demostración, con jugadores dinámicos y entrenador menor de edad.
 
 Necesita Playwright con Chromium. Si no lo tienes:
 
@@ -92,7 +92,7 @@ GitHub Actions ejecuta las dos comprobaciones en cada pull request (`.github/wor
 | `src/content.config.ts` | Esquema de páginas y noticias (el de noticias lo usa n8n: no cambiarlo sin avisar) |
 | `src/lib/menu.ts` | Menú principal y del pie, con las rutas de fase 2 ya colocadas y ocultas |
 | `src/components/Formulario.astro` | Formulario genérico construido desde `datos/formularios.json` (lógica en `src/scripts/formulario.ts`) |
-| `.env.example` | Las cuatro variables de los webhooks de n8n, vacías |
+| `.env.example` | Las tres variables de los webhooks de n8n, vacías, con las URL de producción comentadas |
 | `src/lib/config.ts` | Interruptores del sitio (aviso de cookies) |
 | `src/components/` | Cabecera, pie, escudo, aviso de cookies y componentes de datos: cifras, tablas de categorías, cuotas y plazas, acordeón de preguntas, regla de imágenes, patrocinadores, resultados y tarjetas de noticia |
 | `src/pages/[...ruta].astro` | Publica cada página de `contenido/paginas` en la ruta de su `slug` |
@@ -114,31 +114,42 @@ GitHub Actions ejecuta las dos comprobaciones en cada pull request (`.github/wor
 
 ## Formularios y n8n
 
-Los cuatro formularios (familias, jugadores, entrenadores y contacto) se construyen desde `datos/formularios.json` con un único componente (`src/components/Formulario.astro` y `src/scripts/formulario.ts`).
+Hay cuatro formularios, construidos desde `datos/formularios.json` con un único componente (`src/components/Formulario.astro`, `CampoFormulario.astro` y `src/scripts/formulario.ts`):
 
-- **Modo demostración** (por defecto): si la variable de entorno del formulario no existe, la web valida los datos y muestra «Modo demostración», pero **no envía nada**. Con el desplegable «Ver los datos que se enviarían» se ve la carga exacta, útil para la presentación.
-- **Conectar n8n**: copia `.env.example` como `.env` (o define las variables en el alojamiento) y pon la URL del webhook de cada formulario. Las URL deben ser `https`. Se leen **al construir**, así que hay que reconstruir tras cambiarlas. Nunca subas el `.env` real.
+| Formulario | Página | Webhook (flujo n8n) | Variable |
+|---|---|---|---|
+| `familias` | `/ven-a-jugar/pide-informacion` | `vn-potenciales-alta-google` (VN · Potenciales · Alta web_google), `accion: alta` | `PUBLIC_WEBHOOK_FAMILIAS` |
+| `completar-jugadores` | `/ven-a-jugar/completar-jugadores` | el mismo, `accion: actualizarJugadores` | `PUBLIC_WEBHOOK_FAMILIAS` |
+| `entrenadores` | `/cuerpo-tecnico/unete` | `vn-potenciales-alta-google`, `formulario: entrenadores` | `PUBLIC_WEBHOOK_ENTRENADORES` |
+| `contacto` | `/contacto` | `vn-contacto-web-google` (VN · Contacto · Mensaje web_google) | `PUBLIC_WEBHOOK_CONTACTO` |
 
-```bash
-cp .env.example .env
-```
-
-- **Qué recibe n8n**: un `POST` con `Content-Type: application/json`:
+- **Familias**: para pedir información basta con los datos del padre, madre o tutor (lead). Los jugadores son opcionales: se añaden y quitan con «Añadir un jugador» (máximo 6) y se pueden completar en cualquier momento desde «Completar datos de jugadores», que es también el destino del botón del correo de agradecimiento. La categoría se propone según el año de nacimiento (`datos/club.json`). La declaración de tutor legal solo aparece, y solo se exige, si hay jugadores.
+- **Entrenadores**: pregunta si es mayor de edad; si no, pide fecha de nacimiento y datos y autorización del tutor, y bloquea a los menores de 16.
+- **Consentimientos**: privacidad obligatoria; comunicaciones del club opcional y separada; encima del botón, la primera capa de protección de datos. La versión de la política (`version_politica`) viaja en cada envío.
+- **Modo demostración** (por defecto en local): si la variable no existe, la web valida y muestra «Ver los datos que se enviarían», pero **no envía nada**.
+- **Conectar n8n en local**: copia `.env.example` como `.env` y descomenta las URL de producción. Se leen **al construir**. En el servidor de IONOS no hace falta: `actualizar.sh` usa las de producción si `config.env` no dice otra cosa.
+- **Qué recibe n8n**: el contrato del documento «Webhooks n8n _google». Ejemplo de familia con un jugador:
 
 ```json
 {
+  "accion": "alta",
   "formulario": "familias",
-  "fecha_envio": "2026-11-02T18:30:00.000Z",
-  "origen_pagina": "/ven-a-jugar/familias",
-  "datos": { "tutor_nombre": "…", "email": "…", "telefono": "", "jugador_nombre": "…", "jugador_nacimiento": 2016, "club_actual": "", "mensaje": "" },
-  "consentimientos": { "acepta_privacidad": true }
+  "fechaEnvio": "2026-12-07T18:40:00.000Z",
+  "versionPolitica": "1.0",
+  "contacto": { "nombre": "Laura", "apellido1": "Prueba", "email": "laura@correo.es", "telefono": "600 111 222" },
+  "mensaje": "…",
+  "aceptaPrivacidad": true,
+  "consentimientoComercial": false,
+  "jugadores": [{ "nombre": "Mario", "apellidos": "Prueba Uno", "fechaNacimiento": "2016-04-12", "categoria": "Alevín", "equipoLetra": "B" }],
+  "declaraTutorLegal": true
 }
 ```
 
-  Los campos opcionales vacíos llegan como `""`, para que las columnas del Excel sean siempre las mismas. El año de nacimiento llega como número. El campo trampa no se envía: si un robot lo rellena, la web finge el envío y no manda nada.
-- **Respuesta**: si el webhook responde con un código 2xx, se muestra `respuesta_ok` y se vacía el formulario. Con cualquier otro código, un error de red o 15 s sin respuesta, se muestra `respuesta_error` y se conservan los datos.
-- **CORS**: la web y n8n están en dominios distintos, así que el nodo Webhook de n8n debe permitir el origen de la web («Allowed Origins (CORS)»).
-- **Sin JavaScript** el botón queda desactivado y se ofrece el correo del club, para que los datos nunca acaben en la dirección de la página.
+  Los campos opcionales vacíos no se envían. `mensaje` (familias) y titulación, experiencia y categoría de interés (entrenadores) solo van en el aviso interno al club; n8n no los guarda en BD_Potenciales. El campo trampa no se envía: si un robot lo rellena, la web finge el envío y no manda nada.
+- **Respuesta**: 2xx con `ok` → `respuesta_ok` y se vacía el formulario. 400/422 → lista de `errores` de n8n, con las rutas traducidas a las etiquetas del formulario. 404 en «Completar datos» → aviso y enlace a «Pide información». 500, error de red o 15 s sin respuesta → `respuesta_error`; los datos se conservan.
+- **CORS**: la web y n8n comparten dominio. Los webhooks solo admiten el origen `https://0goed5o.cserverhost.cloud`.
+- **Pruebas**: `npm run accesibilidad` recorre los formularios en modo demostración y `npm run integracion` los prueba contra un webhook simulado (200, 422, 404, 500 y caída de red).
+- **Sin JavaScript** el botón queda desactivado y se ofrece el correo del club.
 
 ## Despliegue
 
