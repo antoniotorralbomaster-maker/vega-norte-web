@@ -4,17 +4,21 @@ import { club, formularios as spec } from './datos';
 export interface Campo {
   nombre: string;
   etiqueta: string;
-  tipo: 'texto' | 'email' | 'tel' | 'textarea' | 'seleccion' | 'fecha' | 'sino' | 'casilla' | 'letra';
+  tipo: 'texto' | 'email' | 'tel' | 'textarea' | 'seleccion' | 'fecha' | 'sino' | 'casilla' | 'letra' | 'seccion';
   obligatorio: boolean;
-  /** Ruta del dato en el JSON del webhook, p. ej. «contacto.email» */
+  /** Ruta del dato en el JSON del webhook, p. ej. «contacto.email» o «jugadores.0.nombre» (vacía en una sección) */
   destino: string;
+  /** Solo en secciones: texto bajo el subtítulo */
+  texto?: string;
+  /** Campo del jugador que solo tiene sentido cuando lo rellena el tutor (declaración de tutor legal) */
+  solo_tutor?: boolean;
   max?: number;
   ayuda?: string;
   opciones?: string[];
   opciones_desde?: 'categorias' | 'division' | 'demarcacion';
   autocompletar?: string;
   edad_maxima?: number;
-  regla?: 'colaborador_menor';
+  regla?: 'colaborador_menor' | 'jugador_menor';
   mostrar_si?: { campo: string; valor: string };
 }
 
@@ -40,7 +44,7 @@ export interface Formulario {
   titulo: string;
   publico: string;
   webhook_env: string;
-  fijos: Record<string, string>;
+  fijos: Record<string, string | boolean>;
   campos: Campo[];
   jugadores?: BloqueJugadores;
   primera_capa: keyof typeof spec.primera_capa;
@@ -54,6 +58,7 @@ export interface Formulario {
 export const respuestas = { error: spec.respuesta_error, rechazo: spec.respuesta_rechazo };
 export const versionPolitica = spec.version_politica;
 export const edadMinimaColaborador = spec.edad_minima_colaborador;
+export const edadMinimaJugador = spec.edad_minima_jugador;
 export const maxJugadores = spec.max_jugadores;
 export const camposJugador = spec.campos_jugador as Campo[];
 
@@ -76,10 +81,44 @@ export function opcionesDe(c: Campo): string[] {
   return [];
 }
 
+interface Inclusion {
+  incluir: 'campos_jugador';
+  prefijo: string;
+  regla_fecha?: Campo['regla'];
+}
+
+/** Expande las entradas `incluir` (campos del jugador con un prefijo en el destino, sin los que son solo del tutor). */
+function expandir(campos: (Campo | Inclusion)[]): Campo[] {
+  return campos.flatMap((c) =>
+    'incluir' in c
+      ? camposJugador
+          .filter((j) => !j.solo_tutor)
+          .map((j) => ({
+            ...j,
+            nombre: `jugador_${j.nombre}`,
+            destino: c.prefijo + j.destino,
+            ...(j.tipo === 'fecha' && c.regla_fecha ? { regla: c.regla_fecha, edad_maxima: undefined } : {}),
+          }))
+      : [c],
+  );
+}
+
 export function formulario(id: string): Formulario {
   const f = spec.formularios.find((x) => x.id === id);
   if (!f) throw new Error(`El formulario «${id}» no existe en datos/formularios.json`);
-  return f as Formulario;
+  return { ...(f as unknown as Formulario), campos: expandir(f.campos as (Campo | Inclusion)[]) };
+}
+
+export interface Selector {
+  pregunta: string;
+  opciones: { formulario: string; etiqueta: string; descripcion: string }[];
+}
+
+export function selector(id: string): Selector {
+  const s = (spec.selectores as unknown as Record<string, Selector>)[id];
+  if (!s || !('opciones' in s)) throw new Error(`El selector «${id}» no existe en datos/formularios.json`);
+  for (const o of s.opciones) formulario(o.formulario);
+  return s;
 }
 
 /**

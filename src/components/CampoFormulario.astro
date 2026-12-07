@@ -32,7 +32,12 @@ const condicional = c.mostrar_si
 ---
 
 {
-  c.tipo === 'sino' ? (
+  c.tipo === 'seccion' ? (
+    <div class="formulario__seccion" data-campo={c.nombre}>
+      <h3 class="formulario__seccion-titulo">{c.etiqueta}</h3>
+      {c.texto && <p class="formulario__seccion-texto">{c.texto}</p>}
+    </div>
+  ) : c.tipo === 'sino' ? (
     <fieldset class="campo campo--sino" data-campo={c.nombre} {...condicional}>
       <legend class="campo__etiqueta">
         {c.etiqueta}

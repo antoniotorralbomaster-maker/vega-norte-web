@@ -18,6 +18,7 @@ import {
   categorias,
   versionPolitica,
   edadMinimaColaborador,
+  edadMinimaJugador,
   maxJugadores,
 } from '../lib/formularios';
 import { club } from '../lib/datos';
@@ -27,9 +28,11 @@ interface Props {
   id: string;
   /** Texto de ayuda junto a los consentimientos (viene del .md de la página) */
   ayuda?: string;
+  /** Formulario dentro de un selector: empieza oculto hasta que se elige su opción */
+  oculto?: boolean;
 }
 
-const { id, ayuda } = Astro.props;
+const { id, ayuda, oculto = false } = Astro.props;
 const f = formulario(id);
 const webhook = webhookDe(f);
 const demo = !webhook;
@@ -46,6 +49,7 @@ const config = {
   fijos: f.fijos,
   versionPolitica,
   edadMinima: edadMinimaColaborador,
+  edadMinimaJugador,
   maxJugadores,
   minJugadores: J?.minimo ?? 0,
   categorias,
@@ -61,7 +65,7 @@ const config = {
 };
 ---
 
-<form class="formulario" id={pref} method="post" novalidate aria-label={f.titulo} data-formulario={id} data-webhook={webhook} data-config={JSON.stringify(config)}>
+<form class="formulario" id={pref} method="post" novalidate aria-label={f.titulo} data-formulario={id} data-webhook={webhook} data-config={JSON.stringify(config)} hidden={oculto}>
   {
     demo && (
       <p class="formulario__demo texto-pequeno" data-demo>
@@ -84,7 +88,7 @@ const config = {
   {
     J && (
       <section class="jugadores" aria-labelledby={`${pref}-jugadores-titulo`} data-jugadores>
-        <h3 class="jugadores__titulo" id={`${pref}-jugadores-titulo`}>{J.titulo}</h3>
+        <h3 class="jugadores__titulo formulario__seccion-titulo" id={`${pref}-jugadores-titulo`}>{J.titulo}</h3>
         <p class="jugadores__intro">
           {J.enlace ? (
             <>
@@ -97,7 +101,7 @@ const config = {
         </p>
         <div class="jugadores__lista" data-lista />
         <p class="jugadores__acciones">
-          <button type="button" class="boton boton--secundario" data-anadir disabled>
+          <button type="button" class="formulario__enlace formulario__enlace--anadir" data-anadir disabled>
             {J.minimo > 0 ? J.boton_otro : J.boton_primero}
           </button>
         </p>
@@ -251,8 +255,36 @@ const config = {
     margin: 0;
   }
 
+  .formulario[hidden] {
+    display: none;
+  }
+
   .formulario .campo {
     margin: 0 0 1.25rem;
+  }
+
+  .formulario__seccion {
+    margin: 2rem 0 1rem;
+    padding-top: 1.5rem;
+    border-top: 4px solid var(--vn-arena);
+  }
+
+  .formulario__nota + .formulario__seccion {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .formulario .formulario__seccion-titulo {
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario__seccion-texto {
+    margin: 0;
+  }
+
+  .formulario__enlace--anadir {
+    font-size: 18px;
   }
 
   .formulario .campo[hidden] {

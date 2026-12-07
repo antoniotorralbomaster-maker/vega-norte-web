@@ -19,7 +19,7 @@ Tienes entre 12 y 18 años y quieres competir. En Vega Norte tenemos equipos de 
 - **Competición real.** Equipos federados en fútbol 11, con calendario de liga de septiembre a junio.
 - **Nivel a tu medida.** Los equipos se organizan por nivel. Antes de empezar te explicamos cuál es el de cada uno y qué papel tendrías.
 - **Buenos entrenadores.** Cuerpo técnico con titulación y reparto claro de minutos y funciones.
-- **Jugar con tu gente.** Si quieres venir con amigos, que tu familia lo indique en el formulario.
+- **Jugar con tu gente.** Si quieres venir con amigos, cuéntanoslo cuando te llamemos para la prueba.
 
 ## Plazas por categoría
 
@@ -38,6 +38,6 @@ Hacer la prueba no asegura plaza. Contactamos con todos los jugadores, hayan sid
 
 ## Quiero hacer una prueba
 
-Pide a tu padre, madre o tutor que rellene el formulario. Le basta con dejarnos su contacto; tus datos puede añadirlos en ese momento o más adelante. En el club los menores participan siempre con la autorización de su familia.
+Si tienes 14 años o más, puedes pedirla tú mismo: elige «Eres jugador mayor de 14 años» en el formulario y déjanos también el contacto de tu padre, madre o tutor. Le avisaremos de que nos has escrito. Si tienes menos de 14, pide a tu familia que rellene el formulario. En el club los menores participan siempre con la autorización de su familia.
 
 **[Pide información o una prueba](/ven-a-jugar/pide-informacion)**

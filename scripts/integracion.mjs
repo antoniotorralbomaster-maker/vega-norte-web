@@ -46,9 +46,10 @@ await p.route('http://localhost:9999/**', async (route) => {
 });
 const fallos = [];
 const ok = (c, m) => c || fallos.push(m);
-const texto = async () => (await p.locator('.formulario__respuesta').innerText()).replace(/\s+/g, ' ');
+const texto = async () => (await p.locator('form.formulario:visible .formulario__respuesta').innerText()).replace(/\s+/g, ' ');
 await p.goto('http://localhost:4331/ven-a-jugar/pide-informacion/');
-const f = p.locator('form.formulario');
+await p.locator('[data-selector] input[value=familias]').check();
+const f = p.locator('form.formulario[data-formulario=familias]');
 ok(!(await f.locator('[data-demo]').count()), 'no debería haber modo demo');
 const rellenarTutor = async () => {
   await f.locator('[name=nombre]').fill('Lucía'); await f.locator('[name=apellido1]').fill('Prueba');
@@ -65,17 +66,42 @@ ok((await f.locator('[name=nombre]').inputValue()) === '', 'no vacía el formula
 // 422 con errores de n8n traducidos
 respuesta = { status: 422, body: { ok: false, errores: ['Con datos de jugadores es obligatorio declararTutorLegal = true', 'jugadores[0].categoria no válida (Prebenjamin, Benjamin)', 'contacto.email no tiene un formato válido'] } };
 await rellenarTutor();
-await f.getByRole('button', { name: 'Añadir un jugador' }).click();
+await f.getByRole('button', { name: '+ Añadir jugador' }).click();
 const j = f.locator('[data-jugador]').first();
 await j.locator('[data-destino=nombre]').fill('Ana'); await j.locator('[data-destino=apellidos]').fill('Prueba Dos');
 await j.locator('input[type=date]').fill('2018-09-03'); await j.locator('input[type=date]').dispatchEvent('change');
-await f.locator('[name=declara_tutor_legal]').check();
+await j.locator('[data-destino=declaraTutorLegal]').check();
 await f.locator('button[type=submit]').click();
 await p.waitForTimeout(300);
 t = await texto();
 ok(/Revisa lo siguiente/.test(t) && /Jugador 1 · Categoría no válida/.test(t) && /Correo electrónico no tiene/.test(t) && /marcar la declaración/.test(t), '422 traducido: ' + t);
 ok((await f.locator('[name=nombre]').inputValue()) === 'Lucía', 'con error no debe vaciar el formulario');
 ok(cuerpos.at(-1).jugadores[0].categoria === 'Benjamín', 'categoría propuesta enviada');
+
+// Formulario del propio jugador (14 a 17 años): 200 y 422 con la ruta jugadores[0] traducida
+respuesta = { status: 200, body: { ok: true, operacion: 'alta', tipo: 'TutorInteresado', jugadores: 1 } };
+await p.locator('[data-selector] input[value=jugadores]').check();
+const g0 = p.locator('form.formulario[data-formulario=jugadores]');
+ok(await g0.isVisible() && !(await f.isVisible()), 'el selector no cambia de formulario');
+const edad15 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 15); return d.toISOString().slice(0, 10); })();
+const rellenarJugador = async () => {
+  await g0.locator('[data-destino="jugadores.0.nombre"]').fill('Hugo');
+  await g0.locator('[data-destino="jugadores.0.fechaNacimiento"]').fill(edad15);
+  await g0.locator('[name=declara_mayor14]').check();
+  await g0.locator('[name=nombre]').fill('Marta'); await g0.locator('[name=email]').fill('m@correo.es');
+  await g0.locator('[name=acepta_privacidad]').check();
+};
+await rellenarJugador();
+await g0.locator('button[type=submit]').click(); await p.waitForTimeout(300);
+t = (await g0.locator('.formulario__respuesta').innerText()).replace(/\s+/g, ' ');
+ok(/hemos informado a tu padre, madre o tutor/.test(t), 'jugador 200: ' + t);
+ok(cuerpos.at(-1).formulario === 'jugadores' && cuerpos.at(-1).declaraMayor14 === true && cuerpos.at(-1).jugadores[0].nombre === 'Hugo' && cuerpos.at(-1).consentimientoComercial === false, 'cuerpo jugador');
+respuesta = { status: 422, body: { ok: false, errores: ['jugadores[0].fechaNacimiento indica mayoría de edad: el formulario de jugadores es para jugadores de 14 a 17 años'] } };
+await rellenarJugador();
+await g0.locator('button[type=submit]').click(); await p.waitForTimeout(300);
+t = (await g0.locator('.formulario__respuesta').innerText()).replace(/\s+/g, ' ');
+ok(/Fecha de nacimiento indica mayoría de edad/.test(t), 'jugador 422 traducido: ' + t);
+await p.locator('[data-selector] input[value=familias]').check();
 
 // 500 y caída de red
 respuesta = { status: 500, body: { ok: false, errores: ['No se ha podido registrar la solicitud.'] } };
@@ -93,7 +119,7 @@ await g.locator('[name=email]').fill('x@correo.es');
 const k = g.locator('[data-jugador]').first();
 await k.locator('[data-destino=nombre]').fill('Ana'); await k.locator('[data-destino=apellidos]').fill('Prueba');
 await k.locator('input[type=date]').fill('2018-09-03'); await k.locator('input[type=date]').dispatchEvent('change');
-await g.locator('[name=declara_tutor_legal]').check(); await g.locator('[name=acepta_privacidad]').check();
+await k.locator('[data-destino=declaraTutorLegal]').check(); await g.locator('[name=acepta_privacidad]').check();
 await g.locator('button[type=submit]').click(); await p.waitForTimeout(300);
 t = (await g.locator('.formulario__respuesta').innerText()).replace(/\s+/g, ' ');
 ok(/No encontramos ninguna solicitud/.test(t) && (await g.locator('.formulario__respuesta a').getAttribute('href')).endsWith('/ven-a-jugar/pide-informacion'), '404: ' + t);

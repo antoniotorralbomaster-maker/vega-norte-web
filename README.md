@@ -114,16 +114,19 @@ GitHub Actions ejecuta las dos comprobaciones en cada pull request (`.github/wor
 
 ## Formularios y n8n
 
-Hay cuatro formularios, construidos desde `datos/formularios.json` con un único componente (`src/components/Formulario.astro`, `CampoFormulario.astro` y `src/scripts/formulario.ts`):
+Hay cinco formularios, construidos desde `datos/formularios.json` con un único componente (`src/components/Formulario.astro`, `CampoFormulario.astro` y `src/scripts/formulario.ts`):
 
 | Formulario | Página | Webhook (flujo n8n) | Variable |
 |---|---|---|---|
-| `familias` | `/ven-a-jugar/pide-informacion` | `vn-potenciales-alta-google` (VN · Potenciales · Alta web_google), `accion: alta` | `PUBLIC_WEBHOOK_FAMILIAS` |
+| `familias` | `/ven-a-jugar/pide-informacion`, opción «Eres tutor de un jugador» | `vn-potenciales-alta-google` (VN · Potenciales · Alta web_google), `accion: alta` | `PUBLIC_WEBHOOK_FAMILIAS` |
+| `jugadores` | `/ven-a-jugar/pide-informacion`, opción «Eres jugador mayor de 14 años» | el mismo, `formulario: jugadores` | `PUBLIC_WEBHOOK_FAMILIAS` |
 | `completar-jugadores` | `/ven-a-jugar/completar-jugadores` | el mismo, `accion: actualizarJugadores` | `PUBLIC_WEBHOOK_FAMILIAS` |
 | `entrenadores` | `/cuerpo-tecnico/unete` | `vn-potenciales-alta-google`, `formulario: entrenadores` | `PUBLIC_WEBHOOK_ENTRENADORES` |
 | `contacto` | `/contacto` | `vn-contacto-web-google` (VN · Contacto · Mensaje web_google) | `PUBLIC_WEBHOOK_CONTACTO` |
 
-- **Familias**: para pedir información basta con los datos del padre, madre o tutor (lead). Los jugadores son opcionales: se añaden y quitan con «Añadir un jugador» (máximo 6) y se pueden completar en cualquier momento desde «Completar datos de jugadores», que es también el destino del botón del correo de agradecimiento. La categoría se propone según el año de nacimiento (`datos/club.json`). La declaración de tutor legal solo aparece, y solo se exige, si hay jugadores.
+- **Pide información** (`SelectorFormulario.astro`): primero se elige quién rellena el formulario y solo se muestra ese.
+  - **Tutor**: nombre y correo obligatorios; apellidos y teléfono opcionales. Puede enviar solo sus datos o, con «+ Añadir jugador», añadir de 1 a 6 jugadores, ahora o más adelante desde «Completar datos de jugadores» (también enlazada en el correo). Del jugador, nombre y fecha de nacimiento son obligatorios; apellidos, categoría (se propone por el año), club, sección o letra, división y posición, opcionales. Cada jugador lleva su casilla obligatoria de tutor legal.
+  - **Jugador de 14 a 17 años** (LOPDGDD art. 7): sus datos (los mismos campos), casilla obligatoria «tengo 14 años o más» y control de la fecha (menos de 14 o 18 o más no se envía), y los datos de su padre, madre o tutor, a quien n8n informa por correo (art. 14 RGPD). No pide correo ni teléfono del menor ni ofrece comunicaciones comerciales: el correo es del tutor (LSSI art. 21).
 - **Entrenadores**: pregunta si es mayor de edad; si no, pide fecha de nacimiento y datos y autorización del tutor, y bloquea a los menores de 16.
 - **Consentimientos**: privacidad obligatoria; comunicaciones del club opcional y separada; encima del botón, la primera capa de protección de datos. La versión de la política (`version_politica`) viaja en cada envío.
 - **Modo demostración** (por defecto en local): si la variable no existe, la web valida y muestra «Ver los datos que se enviarían», pero **no envía nada**.
@@ -137,18 +140,17 @@ Hay cuatro formularios, construidos desde `datos/formularios.json` con un único
   "fechaEnvio": "2026-12-07T18:40:00.000Z",
   "versionPolitica": "1.0",
   "contacto": { "nombre": "Laura", "apellido1": "Prueba", "email": "laura@correo.es", "telefono": "600 111 222" },
-  "mensaje": "…",
   "aceptaPrivacidad": true,
   "consentimientoComercial": false,
-  "jugadores": [{ "nombre": "Mario", "apellidos": "Prueba Uno", "fechaNacimiento": "2016-04-12", "categoria": "Alevín", "equipoLetra": "B" }],
+  "jugadores": [{ "nombre": "Mario", "fechaNacimiento": "2016-04-12", "categoria": "Alevín", "equipoLetra": "B" }],
   "declaraTutorLegal": true
 }
 ```
 
-  Los campos opcionales vacíos no se envían. `mensaje` (familias) y titulación, experiencia y categoría de interés (entrenadores) solo van en el aviso interno al club; n8n no los guarda en BD_Potenciales. El campo trampa no se envía: si un robot lo rellena, la web finge el envío y no manda nada.
+  El formulario del jugador envía `"formulario": "jugadores"`, `"declaraMayor14": true`, `"consentimientoComercial": false` y un único elemento en `jugadores`; `contacto` son los datos del tutor. Los campos opcionales vacíos no se envían. Titulación, experiencia y categoría de interés (entrenadores) solo van en el aviso interno al club; n8n no los guarda en BD_Potenciales. El campo trampa no se envía: si un robot lo rellena, la web finge el envío y no manda nada.
 - **Respuesta**: 2xx con `ok` → `respuesta_ok` y se vacía el formulario. 400/422 → lista de `errores` de n8n, con las rutas traducidas a las etiquetas del formulario. 404 en «Completar datos» → aviso y enlace a «Pide información». 500, error de red o 15 s sin respuesta → `respuesta_error`; los datos se conservan.
 - **CORS**: la web y n8n comparten dominio. Los webhooks solo admiten el origen `https://0goed5o.cserverhost.cloud`.
-- **Pruebas**: `npm run accesibilidad` recorre los formularios en modo demostración y `npm run integracion` los prueba contra un webhook simulado (200, 422, 404, 500 y caída de red).
+- **Pruebas**: `npm run accesibilidad` recorre los formularios en modo demostración (selector, jugadores dinámicos, jugador de 13, 14, 15 y 18 años, entrenador menor) y `npm run integracion` los prueba contra un webhook simulado (200, 422, 404, 500 y caída de red).
 - **Sin JavaScript** el botón queda desactivado y se ofrece el correo del club.
 
 ## Despliegue

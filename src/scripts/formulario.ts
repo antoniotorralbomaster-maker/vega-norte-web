@@ -10,9 +10,10 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Json = Record<string, unknown>;
 
 interface Config {
-  fijos: Record<string, string>;
+  fijos: Record<string, string | boolean>;
   versionPolitica: string;
   edadMinima: number;
+  edadMinimaJugador: number;
   maxJugadores: number;
   minJugadores: number;
   categorias: { nombre: string; desde: number; hasta: number }[];
@@ -91,6 +92,12 @@ function validar(c: Control, cfg: Config): string | null {
           return `Para colaborar con el club debes tener al menos ${cfg.edadMinima} años. Si te interesa, pide a tu padre, madre o tutor que contacte con nosotros.`;
         if (e >= 18) return 'Con esta fecha ya tienes 18 años: responde «Sí» a la pregunta anterior.';
       }
+      if (c.dataset.regla === 'jugador_menor') {
+        if (e < cfg.edadMinimaJugador)
+          return `Para pedir información tú mismo debes tener al menos ${cfg.edadMinimaJugador} años. Pide a tu padre, madre o tutor que rellene el formulario eligiendo «Eres tutor de un jugador».`;
+        if (e >= 18)
+          return 'Con esta fecha ya tienes 18 años: no necesitamos los datos de un tutor. Escríbenos desde la página de contacto y te respondemos.';
+      }
       return null;
     }
   }
@@ -110,13 +117,18 @@ function marcar(c: Control, error: string | null) {
   }
 }
 
-/** Escribe `valor` en `obj` siguiendo una ruta con puntos («contacto.email»). */
+/** Escribe `valor` en `obj` siguiendo una ruta con puntos («contacto.email»); un número crea una lista («jugadores.0.nombre»). */
 function poner(obj: Json, ruta: string, valor: unknown) {
   const partes = ruta.split('.');
   let o = obj;
-  for (const p of partes.slice(0, -1)) o = (o[p] ??= {}) as Json;
+  partes.slice(0, -1).forEach((p, i) => {
+    o = (o[p] ??= /^\d+$/.test(partes[i + 1]) ? [] : {}) as Json;
+  });
   o[partes.at(-1)!] = valor;
 }
+
+/** Ruta tal como la escribe n8n en sus errores: «jugadores.0.nombre» → «jugadores[0].nombre». */
+const rutaN8n = (destino: string) => destino.replace(/\.(\d+)(?=\.|$)/g, '[$1]');
 
 /** Valor de un control para el JSON; undefined si no se envía (vacío). */
 function valorDe(c: Control): unknown {
@@ -296,9 +308,10 @@ function iniciar(form: HTMLFormElement) {
     }
   };
 
+  // Propone la categoría según el año de nacimiento (en cada jugador o en el formulario del propio jugador).
   const proponerCategoria = (j: HTMLElement) => {
-    const fecha = j.querySelector<HTMLInputElement>('input[data-destino="fechaNacimiento"]');
-    const cat = j.querySelector<HTMLSelectElement>('select[data-destino="categoria"]');
+    const fecha = j.querySelector<HTMLInputElement>('input[data-destino$="fechaNacimiento"]');
+    const cat = j.querySelector<HTMLSelectElement>('select[data-destino$="categoria"]');
     if (!fecha || !cat) return;
     cat.addEventListener('change', () => (cat.dataset.auto = 'no'));
     fecha.addEventListener('change', () => {
@@ -345,6 +358,8 @@ function iniciar(form: HTMLFormElement) {
     anadir.disabled = false;
     anadir.addEventListener('click', () => nuevoJugador(true));
     reiniciarJugadores();
+  } else {
+    proponerCategoria(form);
   }
 
   boton.disabled = false;
@@ -399,21 +414,26 @@ function iniciar(form: HTMLFormElement) {
     // ----------------------------- JSON con el contrato de n8n
     const carga: Json = { ...cfg.fijos, fechaEnvio: new Date().toISOString(), versionPolitica: cfg.versionPolitica };
     const listaJug: Json[] = [];
+    const declaraciones: boolean[] = [];
     for (const c of controles) {
       const v = valorDe(c);
       const j = c.closest<HTMLElement>('[data-jugador]');
-      if (j) {
+      if (j && c.dataset.destino === 'declaraTutorLegal') {
+        // Casilla de tutor legal de cada jugador: n8n recibe una sola declaración, true si todas lo están.
+        c.dataset.ruta = 'declaraTutorLegal';
+        declaraciones.push(v === true);
+      } else if (j) {
         const i = jugadores().indexOf(j);
         c.dataset.ruta = `jugadores[${i}].${c.dataset.destino}`;
         if (v !== undefined) poner((listaJug[i] ??= {}), c.dataset.destino!, v);
       } else {
-        c.dataset.ruta = c.dataset.destino;
+        c.dataset.ruta = rutaN8n(c.dataset.destino!);
         if (v !== undefined) poner(carga, c.dataset.destino!, v);
       }
     }
     const numJug = jugadores().length;
     if (bloque) carga.jugadores = Array.from({ length: numJug }, (_, i) => listaJug[i] ?? {});
-    if (!numJug) delete carga.declaraTutorLegal;
+    if (declaraciones.length) carga.declaraTutorLegal = declaraciones.every(Boolean);
 
     if (!webhook) {
       mostrarRespuesta(form, 'demo', 'Modo demostración: los datos son correctos, pero no se ha enviado nada.');

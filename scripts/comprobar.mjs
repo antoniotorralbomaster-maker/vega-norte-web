@@ -176,13 +176,21 @@ for (const p of paginasHtml) {
 const specForm = JSON.parse(readFileSync(join(RAIZ, 'datos/formularios.json'), 'utf8'));
 const { formularios } = specForm;
 // WEB-10: del jugador solo estos datos; nunca DNI, fotos ni salud.
-const CAMPOS_JUGADOR = new Set(['nombre', 'apellidos', 'fecha_nacimiento', 'categoria', 'club_procedencia', 'equipo_letra', 'division', 'demarcacion']);
+const CAMPOS_JUGADOR = new Set(['nombre', 'apellidos', 'fecha_nacimiento', 'categoria', 'club_procedencia', 'equipo_letra', 'division', 'demarcacion', 'tutor_legal']);
 for (const c of specForm.campos_jugador) {
   if (!CAMPOS_JUGADOR.has(c.nombre)) error('menores', `campos_jugador: ${c.nombre} no está entre los datos permitidos del jugador (WEB-10)`);
 }
+const tutorJugador = specForm.campos_jugador.find((c) => c.destino === 'declaraTutorLegal');
 const PROHIBIDOS = /dni|nie|pasaporte|foto|imagen|salud|alergi|lesion|medic/i;
+// Campos de cada formulario con las inclusiones de campos_jugador expandidas, como hace src/lib/formularios.ts
+const camposDe = (f) =>
+  f.campos.flatMap((c) =>
+    c.incluir ? specForm.campos_jugador.filter((j) => !j.solo_tutor).map((j) => ({ ...j, destino: c.prefijo + j.destino, regla: j.tipo === 'fecha' ? c.regla_fecha : j.regla })) : [c],
+  );
 for (const f of formularios) {
-  for (const c of [...f.campos, ...(f.jugadores ? specForm.campos_jugador : [])]) {
+  const campos = camposDe(f);
+  for (const c of [...campos, ...(f.jugadores ? specForm.campos_jugador : [])]) {
+    if (c.tipo === 'seccion') continue;
     if (PROHIBIDOS.test(c.nombre) || PROHIBIDOS.test(c.etiqueta)) error('menores', `formulario ${f.id}: el campo ${c.nombre} pide un dato no permitido`);
     if (!c.destino) error('formularios', `formulario ${f.id}: el campo ${c.nombre} no tiene destino en el contrato de n8n`);
   }
@@ -192,12 +200,19 @@ for (const f of formularios) {
   const com = cons.find((c) => c.nombre === 'consentimiento_comercial');
   if (com && com.obligatorio) error('menores', `formulario ${f.id}: la casilla de comunicaciones debe ser opcional (WEB-04/05)`);
   if (priv && /informaci[oó]n|novedades|comunicaciones/i.test(priv.texto)) error('menores', `formulario ${f.id}: la casilla de privacidad no puede agrupar comunicaciones comerciales (WEB-06)`);
-  if (f.jugadores) {
-    const tutor = cons.find((c) => c.destino === 'declaraTutorLegal');
-    if (!tutor || !tutor.obligatorio || !tutor.solo_con_jugadores)
-      error('menores', `formulario ${f.id}: con jugadores, la declaración de tutor legal debe ser obligatoria y mostrarse solo si hay jugadores (WEB-12)`);
+  if (f.jugadores && (!tutorJugador || !tutorJugador.obligatorio || tutorJugador.tipo !== 'casilla'))
+    error('menores', `formulario ${f.id}: cada jugador debe llevar la casilla obligatoria de tutor legal (WEB-12)`);
+  // Formulario del propio jugador: 14 a 17 años, declaración de edad y sin comunicaciones comerciales
+  if (f.campos.some((c) => c.incluir)) {
+    const decl = campos.find((c) => c.destino === 'declaraMayor14');
+    if (!decl || !decl.obligatorio) error('menores', `formulario ${f.id}: falta la casilla obligatoria «tengo 14 años o más»`);
+    if (!campos.some((c) => c.tipo === 'fecha' && c.regla === 'jugador_menor' && c.obligatorio)) error('menores', `formulario ${f.id}: la fecha de nacimiento del jugador debe comprobar la edad de 14 a 17 años`);
+    if (com || f.fijos?.consentimientoComercial !== false) error('menores', `formulario ${f.id}: el formulario del jugador no puede pedir comunicaciones comerciales (LSSI art. 21: el correo es del tutor)`);
+    if (campos.some((c) => c.destino?.startsWith('jugadores.0.') && /email|tel/.test(c.tipo))) error('menores', `formulario ${f.id}: no se piden correo ni teléfono del menor (minimización)`);
+    if (campos.some((c) => c.destino === 'declaraTutorLegal')) error('menores', `formulario ${f.id}: el menor no puede declarar en nombre del tutor`);
   }
 }
+if (specForm.edad_minima_jugador !== 14) error('menores', 'edad_minima_jugador debe ser 14 (LOPDGDD art. 7)');
 // WEB-07 / B3: la versión que envía la web es la publicada en la política.
 const politica = readFileSync(join(RAIZ, 'contenido/paginas/legal/privacidad.md'), 'utf8');
 if (!new RegExp(`Versión ${specForm.version_politica.replace('.', '\\.')}\\b`).test(politica))

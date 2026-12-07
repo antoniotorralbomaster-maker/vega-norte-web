@@ -25,7 +25,8 @@ export type Componente =
   | { componente: 'mapa' }
   | { componente: 'boton-documento'; texto: string }
   | { componente: 'tarjeta'; contenido: string }
-  | { componente: 'formulario'; id: string; ayuda?: string };
+  | { componente: 'formulario'; id: string; ayuda?: string }
+  | { componente: 'selector'; id: string };
 
 export type Trozo = { html: string } | Componente;
 
@@ -156,6 +157,15 @@ export function interpretar(cuerpo: string, fichero: string): PaginaInterpretada
       const previo = trozos.at(-1);
       if (!previo || !('componente' in previo)) throw new Error(`${fichero}: «Nota al pie» sin tabla delante`);
       (previo as { nota?: string }).nota = nota[1];
+      continue;
+    }
+
+    // Formularios `id` (ver `datos/formularios.json`): selector con varias opciones de formulario.
+    const sel = bloque.match(/^Formularios `([\w-]+)` \(ver `datos\/formularios\.json`\)\.?\s*([\s\S]*)$/);
+    if (sel) {
+      if (sel[2].trim()) md.push(sel[2].trim());
+      volcar();
+      trozos.push({ componente: 'selector', id: sel[1] });
       continue;
     }
 
