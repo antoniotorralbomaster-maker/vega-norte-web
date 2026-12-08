@@ -54,14 +54,18 @@ const config = {
   minJugadores: J?.minimo ?? 0,
   categorias,
   ok: f.respuesta_ok,
-  okSinJugadores: f.respuesta_ok_sin_jugadores,
-  okSinJugadoresEnlace: J?.enlace ? { texto: J.enlace.texto, href: url(J.enlace.ruta) } : undefined,
+  paginaOk: f.pagina_ok ? url(f.pagina_ok) : undefined,
   error: respuestas.error,
   rechazo: respuestas.rechazo,
   r404: f.respuesta_404,
   r404Enlace: f.respuesta_404_enlace ? { texto: f.respuesta_404_enlace.texto, href: url(f.respuesta_404_enlace.ruta) } : undefined,
   botonPrimero: J?.boton_primero,
   botonOtro: J?.boton_otro,
+  botonConfirmar: J?.boton_confirmar,
+  botonGuardar: J?.boton_guardar,
+  enlaceTutor: f.enlace_tutor
+    ? { saludo: f.enlace_tutor.saludo, ayudaEmail: f.enlace_tutor.ayuda_email, caducado: f.enlace_tutor.caducado, noValido: f.enlace_tutor.no_valido }
+    : undefined,
 };
 ---
 
@@ -71,6 +75,15 @@ const config = {
       <p class="formulario__demo texto-pequeno" data-demo>
         Modo demostración: este formulario comprueba los datos, pero no envía nada.
       </p>
+    )
+  }
+
+  {
+    f.enlace_tutor && (
+      <>
+        <p class="formulario__saludo" data-saludo hidden />
+        <p class="formulario__aviso-enlace" role="status" data-aviso-enlace hidden />
+      </>
     )
   }
 
@@ -102,7 +115,7 @@ const config = {
         <div class="jugadores__lista" data-lista />
         <p class="jugadores__acciones">
           <button type="button" class="formulario__enlace formulario__enlace--anadir" data-anadir disabled>
-            {J.minimo > 0 ? J.boton_otro : J.boton_primero}
+            {J.boton_primero}
           </button>
         </p>
         <p class="jugadores__maximo texto-pequeno" data-maximo hidden>
@@ -111,19 +124,40 @@ const config = {
         <p class="solo-lectores" role="status" aria-live="polite" data-aviso-jugadores />
 
         <template data-plantilla>
-          <fieldset class="jugador" data-jugador>
-            <legend class="jugador__titulo">Jugador <span data-numero>1</span></legend>
-            <div class="jugador__campos">
-              {camposJugador.map((c) => (
-                <CampoFormulario campo={c} pref={`${pref}-j__N__`} jugador />
-              ))}
+          <div class="jugador" data-jugador data-estado="editando">
+            {/* Datos editables: al pulsar «Añadir jugador» pasan a la ficha de solo lectura */}
+            <fieldset class="jugador__editor" data-editor>
+              <legend class="jugador__titulo">Jugador <span data-numero>1</span></legend>
+              <div class="jugador__campos">
+                {camposJugador.map((c) => (
+                  <CampoFormulario campo={c} pref={`${pref}-j__N__`} jugador />
+                ))}
+              </div>
+              <p class="jugador__botones">
+                <button type="button" class="boton boton--secundario" data-confirmar>{J.boton_confirmar}</button>
+                <button type="button" class="formulario__enlace" data-cancelar>
+                  Cancelar<span class="solo-lectores"> (jugador <span data-numero>1</span>)</span>
+                </button>
+              </p>
+            </fieldset>
+
+            {/* Ficha de solo lectura del jugador ya añadido */}
+            <div class="jugador__ficha" data-ficha hidden tabindex="-1">
+              <p class="jugador__titulo">Jugador <span data-numero>1</span></p>
+              <p class="jugador__nombre" data-ficha-nombre />
+              <dl class="jugador__datos texto-pequeno" data-ficha-datos />
+              <p class="jugador__enlaces">
+                <button type="button" class="formulario__enlace formulario__enlace--icono" data-editar>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
+                  Editar<span class="solo-lectores"> al jugador <span data-numero>1</span></span>
+                </button>
+                <button type="button" class="formulario__enlace formulario__enlace--icono" data-borrar>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v6M14 11v6" /></svg>
+                  Borrar<span class="solo-lectores"> al jugador <span data-numero>1</span></span>
+                </button>
+              </p>
             </div>
-            <p class="jugador__quitar">
-              <button type="button" class="formulario__enlace" data-quitar>
-                Quitar a este jugador<span class="solo-lectores"> (jugador <span data-numero>1</span>)</span>
-              </button>
-            </p>
-          </fieldset>
+          </div>
         </template>
       </section>
     )
@@ -234,6 +268,28 @@ const config = {
     color: var(--vn-carbon);
   }
 
+  .formulario__saludo {
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.25rem;
+    border-left: 6px solid var(--vn-granate);
+    background: var(--vn-arena);
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .formulario__aviso-enlace {
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--vn-rojo);
+    background: var(--vn-arena);
+  }
+
+  .formulario__saludo[hidden],
+  .formulario__aviso-enlace[hidden] {
+    display: none;
+  }
+
+
   .formulario__nota {
     color: var(--vn-gris);
     margin-bottom: 1.25rem;
@@ -321,6 +377,14 @@ const config = {
 
   .formulario .campo input[type='date'] {
     max-width: 14rem;
+  }
+
+  /* Campo fijo (correo del tutor que llega por el enlace del correo): sombreado y sin cursor de edición */
+  .formulario .campo input[readonly]:not([type='checkbox'], [type='radio']) {
+    background: var(--vn-arena);
+    border-color: var(--vn-arena);
+    color: var(--vn-carbon);
+    cursor: not-allowed;
   }
 
   .formulario .campo input.campo--corto {
@@ -411,21 +475,37 @@ const config = {
 
   .formulario .jugador {
     margin: 0 0 1.25rem;
-    padding: 1.25rem 1.25rem 0.25rem;
     border: 2px solid var(--vn-arena);
     border-left: 6px solid var(--vn-granate);
     border-radius: 4px;
+  }
+
+  .formulario .jugador__editor {
+    margin: 0;
+    padding: 1.25rem 1.25rem 0.25rem;
+    border: 0;
     min-width: 0;
   }
 
+  .formulario .jugador__editor[hidden],
+  .formulario .jugador__ficha[hidden] {
+    display: none;
+  }
+
   .formulario .jugador__titulo {
-    padding: 0 0.5rem;
+    margin: 0;
+    padding: 0;
     font-family: var(--vn-fuente-titulo);
     font-weight: 500;
     font-size: 18px;
+    line-height: 24px;
     letter-spacing: 0.01em;
     text-transform: uppercase;
     color: var(--vn-granate);
+  }
+
+  .formulario .jugador__editor .jugador__titulo {
+    margin-bottom: 1rem;
   }
 
   @media (min-width: 600px) {
@@ -434,10 +514,93 @@ const config = {
       grid-template-columns: 1fr 1fr;
       column-gap: 1rem;
     }
+
+    .formulario .jugador__campos .campo--casilla {
+      grid-column: 1 / -1;
+    }
   }
 
-  .formulario .jugador__quitar {
+  .formulario .campo select.campo--anio {
+    max-width: 12rem;
+  }
+
+  .formulario .jugador__botones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
     margin: 0 0 1rem;
+  }
+
+  .formulario .jugador__error {
+    margin: 0 0 1rem;
+    color: var(--vn-rojo);
+    font-weight: 600;
+  }
+
+  .formulario .jugador__ficha {
+    padding: 1rem 1.25rem 0.25rem;
+  }
+
+  .formulario .jugador__ficha:focus {
+    outline: 3px solid var(--vn-carbon);
+    outline-offset: 2px;
+  }
+
+  .formulario .jugador__nombre {
+    margin: 0.25rem 0;
+    font-weight: 600;
+  }
+
+  .formulario .jugador__datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0 0 0.5rem;
+    color: var(--vn-carbon);
+  }
+
+  .formulario .jugador__datos div {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  .formulario .jugador__datos dt {
+    font-weight: 600;
+  }
+
+  .formulario .jugador__datos dt::after {
+    content: ':';
+  }
+
+  .formulario .jugador__datos dd {
+    margin: 0;
+  }
+
+  .formulario .jugador__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario__enlace[hidden] {
+    display: none;
+  }
+
+  .formulario__enlace--icono {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .formulario__enlace--icono svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .formulario__enlace {

@@ -1,6 +1,10 @@
 // Lógica en el navegador del formulario genérico (src/components/Formulario.astro).
 // Valida, gestiona el bloque dinámico de jugadores y los campos condicionales,
 // monta el JSON con el contrato de n8n y lo envía; en modo demostración, solo lo muestra.
+//
+// Jugadores: cada uno se rellena en un bloque editable y se pasa a la lista con
+// «Añadir jugador»; entonces se ve como ficha de solo lectura con «Editar» y «Borrar».
+// Solo se envían los jugadores añadidos; si queda un bloque a medias, se avisa.
 
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RE_LETRA = /^[A-Za-zÑñ]{1,3}$/;
@@ -18,15 +22,27 @@ interface Config {
   minJugadores: number;
   categorias: { nombre: string; desde: number; hasta: number }[];
   ok: string;
-  okSinJugadores?: string;
-  okSinJugadoresEnlace?: { texto: string; href: string };
+  paginaOk?: string;
   error: string;
   rechazo: string;
   r404?: string;
   r404Enlace?: { texto: string; href: string };
   botonPrimero?: string;
   botonOtro?: string;
+  botonConfirmar?: string;
+  botonGuardar?: string;
+  enlaceTutor?: { saludo: string; ayudaEmail: string; caducado: string; noValido: string };
 }
+
+/** Datos del enlace personal firmado (n8n comprueba la firma; aquí solo se usan para personalizar). */
+interface EnlaceTutor {
+  id: number;
+  nombre: string;
+  email: string;
+  caduca: string;
+  firma: string;
+}
+const CLAVE_ENLACE = 'vn-enlace-tutor';
 
 // ------------------------------------------------------------------ fechas
 const hoyISO = () => {
@@ -45,12 +61,26 @@ function edad(iso: string): number | null {
   return h.getFullYear() - a - (h.getMonth() < mes - 1 || (h.getMonth() === mes - 1 && h.getDate() < dia) ? 1 : 0);
 }
 
+const anioActual = () => new Date().getFullYear();
+
+/** Años del desplegable «Año de nacimiento» (misma regla que aniosDe en src/lib/formularios.ts). */
+function aniosPara(c: HTMLSelectElement, cfg: Config): number[] {
+  const [min, max] = c.dataset.reglaAnio === 'jugador_menor' ? [cfg.edadMinimaJugador, 18] : [0, Number(c.dataset.edadMaxima) || 19];
+  return Array.from({ length: max - min + 1 }, (_, i) => anioActual() - min - i);
+}
+
 // ------------------------------------------------------------- utilidades
 const esRadio = (c: Control): c is HTMLInputElement => c instanceof HTMLInputElement && c.type === 'radio';
 const esCasilla = (c: Control): c is HTMLInputElement => c instanceof HTMLInputElement && c.type === 'checkbox';
 
-/** Un control está activo si ningún contenedor suyo está oculto (campos condicionales). */
-const activo = (c: Control) => !c.closest('[hidden]');
+/**
+ * Un control está activo si ningún contenedor suyo está oculto (campos condicionales).
+ * Los de un jugador solo cuentan cuando el jugador está añadido (ficha), aunque el bloque editable esté oculto.
+ */
+const activo = (c: Control) => {
+  const j = c.closest<HTMLElement>('[data-jugador]');
+  return j ? j.dataset.estado === 'confirmado' : !c.closest('[hidden]');
+};
 
 /** Nombre visible del campo, con «Jugador N ·» delante si está dentro de un jugador. */
 function etiquetaDe(c: Control): string {
@@ -81,6 +111,22 @@ function validar(c: Control, cfg: Config): string | null {
     }
     case 'letra':
       return RE_LETRA.test(valor) ? null : 'Escribe solo la letra del equipo, por ejemplo B.';
+    case 'anio': {
+      const an = Number(valor);
+      const Y = anioActual();
+      if (!/^\d{4}$/.test(valor)) return 'Elige un año de la lista.';
+      if (an > Y) return 'El año no puede ser posterior al actual.';
+      if (c.dataset.reglaAnio === 'jugador_menor') {
+        if (Y - an < cfg.edadMinimaJugador)
+          return `Para pedir información tú mismo debes tener al menos ${cfg.edadMinimaJugador} años. Pide a tu padre, madre o tutor que rellene el formulario eligiendo «Eres tutor de un jugador».`;
+        if (Y - an > 18)
+          return 'Con este año ya tienes 18 años: no necesitamos los datos de un tutor. Escríbenos desde la página de contacto y te respondemos.';
+        return null;
+      }
+      const max = Number(c.dataset.edadMaxima);
+      if (max && Y - an > max) return `Revisa el año: los jugadores pueden tener como máximo ${max} años.`;
+      return null;
+    }
     case 'fecha': {
       const e = edad(valor);
       if (e === null) return 'Escribe una fecha válida.';
@@ -284,23 +330,48 @@ function iniciar(form: HTMLFormElement) {
   const avisoMax = bloque?.querySelector<HTMLElement>('[data-maximo]');
   const avisoJug = bloque?.querySelector<HTMLElement>('[data-aviso-jugadores]');
   const soloConJugadores = [...form.querySelectorAll<HTMLElement>('[data-solo-con-jugadores]')];
+  const copias = new WeakMap<HTMLElement, Map<Control, string | boolean>>();
   let contador = 0;
 
   const jugadores = () => [...(lista?.querySelectorAll<HTMLElement>('[data-jugador]') ?? [])];
+  const confirmados = () => jugadores().filter((j) => j.dataset.estado === 'confirmado');
+  const abiertos = () => jugadores().filter((j) => j.dataset.estado !== 'confirmado');
+  const controlesDe = (j: HTMLElement) => [...j.querySelectorAll<Control>('[data-destino]')];
+  const avisar = (t: string) => {
+    if (avisoJug) avisoJug.textContent = t;
+  };
+  const numero = (j: HTMLElement) => jugadores().indexOf(j) + 1;
 
-  const renumerar = () => {
+  /** ¿Se ha escrito algo en el bloque de este jugador? */
+  const tieneDatos = (j: HTMLElement) => controlesDe(j).some((c) => (esCasilla(c) ? c.checked : c.value.trim() !== ''));
+
+  const guardarCopia = (j: HTMLElement) => copias.set(j, new Map(controlesDe(j).map((c) => [c, esCasilla(c) ? c.checked : c.value])));
+  const restaurarCopia = (j: HTMLElement) => {
+    for (const [c, v] of copias.get(j) ?? []) {
+      if (esCasilla(c)) c.checked = v as boolean;
+      else c.value = v as string;
+      marcar(c, null);
+    }
+  };
+
+  const actualizar = () => {
     const js = jugadores();
     js.forEach((j, i) => j.querySelectorAll('[data-numero]').forEach((n) => (n.textContent = String(i + 1))));
-    js.forEach((j) => (j.querySelector<HTMLElement>('[data-quitar]')!.parentElement!.hidden = js.length <= cfg.minJugadores));
-    if (anadir) {
-      anadir.hidden = js.length >= cfg.maxJugadores;
-      anadir.textContent = (js.length ? cfg.botonOtro : cfg.botonPrimero) ?? anadir.textContent;
+    for (const j of js) {
+      // «Borrar» siempre está disponible en la ficha. Si se borra el único jugador de un formulario que pide
+      // al menos uno (completar datos), aparece un bloque vacío para añadir otro (ver borrar()).
+      j.querySelector<HTMLElement>('[data-cancelar]')!.hidden = j.dataset.nuevo === 'si' && js.length <= cfg.minJugadores;
     }
-    if (avisoMax) avisoMax.hidden = js.length < cfg.maxJugadores;
-    // La declaración de tutor legal solo aparece (y solo se exige) si hay jugadores (WEB-12).
+    if (anadir) {
+      // El enlace para añadir aparece cuando no hay ningún jugador a medias.
+      anadir.hidden = abiertos().length > 0 || js.length >= cfg.maxJugadores;
+      anadir.textContent = (confirmados().length ? cfg.botonOtro : cfg.botonPrimero) ?? anadir.textContent;
+    }
+    if (avisoMax) avisoMax.hidden = js.length < cfg.maxJugadores || abiertos().length > 0;
+    // La declaración de tutor legal general solo aparece (y solo se exige) si hay jugadores (WEB-12).
     for (const w of soloConJugadores) {
-      w.hidden = js.length === 0;
-      if (!js.length) {
+      w.hidden = confirmados().length === 0;
+      if (w.hidden) {
         const c = w.querySelector<HTMLInputElement>('input')!;
         c.checked = false;
         marcar(c, null);
@@ -308,51 +379,257 @@ function iniciar(form: HTMLFormElement) {
     }
   };
 
-  // Propone la categoría según el año de nacimiento (en cada jugador o en el formulario del propio jugador).
-  const proponerCategoria = (j: HTMLElement) => {
-    const fecha = j.querySelector<HTMLInputElement>('input[data-destino$="fechaNacimiento"]');
-    const cat = j.querySelector<HTMLSelectElement>('select[data-destino$="categoria"]');
-    if (!fecha || !cat) return;
-    cat.addEventListener('change', () => (cat.dataset.auto = 'no'));
-    fecha.addEventListener('change', () => {
-      if (cat.value && cat.dataset.auto !== 'si') return;
-      const anio = Number(fecha.value.slice(0, 4));
-      const c = cfg.categorias.find((x) => anio >= x.desde && anio <= x.hasta);
-      cat.value = c?.nombre ?? '';
-      cat.dataset.auto = 'si';
-      if (cat.getAttribute('aria-invalid') === 'true') marcar(cat, validar(cat, cfg));
-    });
+  /** Ficha de solo lectura: nombre y apellidos y, debajo, el resto de datos rellenos. */
+  const pintarFicha = (j: HTMLElement) => {
+    const valor = (d: string) => j.querySelector<Control>(`[data-destino="${d}"]`)?.value.trim() ?? '';
+    j.querySelector('[data-ficha-nombre]')!.textContent = [valor('nombre'), valor('apellidos')].filter(Boolean).join(' ');
+    const dl = j.querySelector('[data-ficha-datos]')!;
+    dl.replaceChildren(
+      ...controlesDe(j)
+        .filter((c) => !esCasilla(c) && !['nombre', 'apellidos'].includes(c.dataset.destino!) && c.value.trim())
+        .map((c) => {
+          const div = document.createElement('div');
+          const dt = document.createElement('dt');
+          const dd = document.createElement('dd');
+          dt.textContent = c.dataset.etiqueta ?? '';
+          dd.textContent = c.dataset.tipo === 'letra' ? c.value.trim().toUpperCase() : c.value.trim();
+          div.append(dt, dd);
+          return div;
+        }),
+    );
   };
 
-  const nuevoJugador = (enfocar: boolean) => {
-    if (!lista || !plantilla || jugadores().length >= cfg.maxJugadores) return;
-    contador += 1;
-    const html = plantilla.innerHTML.replaceAll('__N__', String(contador));
-    const t = document.createElement('template');
-    t.innerHTML = html;
-    const j = t.content.firstElementChild as HTMLElement;
-    lista.append(j);
-    preparar(j);
-    proponerCategoria(j);
-    j.querySelector<HTMLButtonElement>('[data-quitar]')!.addEventListener('click', () => {
+  const mostrar = (j: HTMLElement, estado: 'editando' | 'confirmado') => {
+    j.dataset.estado = estado;
+    j.querySelector<HTMLElement>('[data-editor]')!.hidden = estado !== 'editando';
+    j.querySelector<HTMLElement>('[data-ficha]')!.hidden = estado !== 'confirmado';
+  };
+
+  /** «Añadir jugador» / «Guardar cambios»: valida solo este jugador y lo pasa a la lista. */
+  const confirmar = (j: HTMLElement) => {
+    const errores = controlesDe(j).map((c) => ({ c, e: validar(c, cfg) }));
+    for (const { c, e } of errores) marcar(c, e);
+    const primero = errores.find((x) => x.e);
+    if (primero) {
+      avisar(`Revisa los datos del jugador ${numero(j)}.`);
+      primero.c.focus();
+      return;
+    }
+    const eraNuevo = j.dataset.nuevo === 'si';
+    delete j.dataset.nuevo;
+    pintarFicha(j);
+    guardarCopia(j);
+    mostrar(j, 'confirmado');
+    actualizar();
+    avisar(`Jugador ${numero(j)} ${eraNuevo ? 'añadido' : 'actualizado'}.`);
+    j.querySelector<HTMLElement>('[data-ficha]')!.focus();
+  };
+
+  const editar = (j: HTMLElement) => {
+    guardarCopia(j);
+    j.querySelector<HTMLElement>('[data-confirmar]')!.textContent = cfg.botonGuardar ?? cfg.botonConfirmar ?? '';
+    mostrar(j, 'editando');
+    actualizar();
+    controlesDe(j)[0]?.focus();
+  };
+
+  const borrar = (j: HTMLElement) => {
+    const n = numero(j);
+    j.remove();
+    if (jugadores().length < cfg.minJugadores) nuevoJugador(false);
+    actualizar();
+    avisar(`Jugador ${n} borrado.`);
+    const siguiente = anadir && !anadir.hidden ? anadir : lista?.querySelector<HTMLElement>('[data-editar], input, select');
+    siguiente?.focus();
+  };
+
+  const cancelar = (j: HTMLElement) => {
+    if (j.dataset.nuevo === 'si') {
       j.remove();
-      renumerar();
-      if (avisoJug) avisoJug.textContent = 'Jugador quitado.';
-      (anadir && !anadir.hidden ? anadir : lista.querySelector<HTMLElement>('input'))?.focus();
-    });
-    renumerar();
-    if (enfocar) {
-      j.querySelector<HTMLElement>('input, select')?.focus();
-      if (avisoJug) avisoJug.textContent = `Jugador ${jugadores().length} añadido.`;
+      actualizar();
+      avisar('Jugador descartado.');
+      anadir?.focus();
+      return;
+    }
+    restaurarCopia(j);
+    mostrar(j, 'confirmado');
+    actualizar();
+    j.querySelector<HTMLElement>('[data-ficha]')!.focus();
+  };
+
+  // Propone la categoría según el año de nacimiento (en cada jugador o en el formulario del propio jugador).
+  const proponerCategoria = (raiz: HTMLElement) => {
+    const anio = raiz.querySelector<HTMLSelectElement>('select[data-destino$="anioNacimiento"]');
+    const cat = raiz.querySelector<HTMLSelectElement>('select[data-destino$="categoria"]');
+    if (!anio || !cat) return;
+    cat.addEventListener('change', () => (cat.dataset.auto = cat.value ? 'no' : 'si'));
+    const proponer = () => {
+      // Solo si la categoría está vacía o la puso el formulario: nunca pisa la que eligió la familia.
+      if (cat.value && cat.dataset.auto === 'no') return;
+      const an = Number(anio.value);
+      const nombre = cfg.categorias.find((x) => an >= x.desde && an <= x.hasta)?.nombre ?? '';
+      cat.value = [...cat.options].some((o) => o.value === nombre) ? nombre : '';
+      cat.dataset.auto = 'si';
+      if (cat.getAttribute('aria-invalid') === 'true') marcar(cat, validar(cat, cfg));
+    };
+    anio.addEventListener('change', proponer);
+    anio.addEventListener('input', proponer);
+  };
+
+  // El desplegable de años se recalcula con la fecha del navegador (la web se construye antes).
+  const prepararAnios = (raiz: ParentNode) => {
+    for (const s of raiz.querySelectorAll<HTMLSelectElement>('select[data-tipo="anio"]')) {
+      const elegido = s.value;
+      const primera = s.options[0];
+      s.replaceChildren(primera, ...aniosPara(s, cfg).map((a) => new Option(String(a), String(a))));
+      s.value = elegido;
     }
   };
+  prepararAnios(form);
+
+  function nuevoJugador(enfocar: boolean) {
+    if (!lista || !plantilla || jugadores().length >= cfg.maxJugadores) return;
+    contador += 1;
+    const t = document.createElement('template');
+    t.innerHTML = plantilla.innerHTML.replaceAll('__N__', String(contador));
+    const j = t.content.firstElementChild as HTMLElement;
+    j.dataset.nuevo = 'si';
+    lista.append(j);
+    preparar(j);
+    prepararAnios(j);
+    proponerCategoria(j);
+    j.querySelector('[data-confirmar]')!.addEventListener('click', () => confirmar(j));
+    j.querySelector('[data-cancelar]')!.addEventListener('click', () => cancelar(j));
+    j.querySelector('[data-editar]')!.addEventListener('click', () => editar(j));
+    j.querySelector('[data-borrar]')!.addEventListener('click', () => borrar(j));
+    // Intro dentro del bloque de un jugador: lo añade (no envía el formulario a medias).
+    j.querySelector('[data-editor]')!.addEventListener('keydown', (e) => {
+      const k = e as KeyboardEvent;
+      if (k.key === 'Enter' && k.target instanceof HTMLInputElement && k.target.type !== 'checkbox') {
+        k.preventDefault();
+        confirmar(j);
+      }
+    });
+    actualizar();
+    if (enfocar) {
+      controlesDe(j)[0]?.focus();
+      avisar(`Datos del jugador ${numero(j)}.`);
+    }
+  }
 
   const reiniciarJugadores = () => {
     if (!lista) return;
     lista.replaceChildren();
     for (let i = 0; i < cfg.minJugadores; i++) nuevoJugador(false);
-    renumerar();
+    actualizar();
   };
+
+  // ------------------------------------------ enlace personal del correo
+  // Los datos llegan tras «#» (no se envían al servidor web). Se guardan solo en esta pestaña
+  // (sessionStorage) y se quitan de la barra de direcciones.
+  let enlace: EnlaceTutor | null = null;
+  const campoEmail = form.querySelector<HTMLInputElement>('input[data-destino="contacto.email"]');
+  const saludo = form.querySelector<HTMLElement>('[data-saludo]');
+  const avisoEnlace = form.querySelector<HTMLElement>('[data-aviso-enlace]');
+  const soloSinEnlace = [...document.querySelectorAll<HTMLElement>('[data-solo-sin-enlace]')];
+  const guardarEnlace = (v: string | null) => {
+    try {
+      if (v) sessionStorage.setItem(CLAVE_ENLACE, v);
+      else sessionStorage.removeItem(CLAVE_ENLACE);
+    } catch {
+      /* sin almacenamiento: el enlace vale solo para esta carga */
+    }
+  };
+  const leerEnlace = (): EnlaceTutor | null => {
+    let datos = location.hash.slice(1);
+    if (datos) {
+      guardarEnlace(datos);
+      history.replaceState(null, '', location.pathname + location.search);
+    } else {
+      try {
+        datos = sessionStorage.getItem(CLAVE_ENLACE) ?? '';
+      } catch {
+        datos = '';
+      }
+    }
+    if (!datos) return null;
+    const q = new URLSearchParams(datos);
+    const e = {
+      id: q.get('id') ?? '',
+      nombre: (q.get('nombre') ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 50),
+      email: (q.get('email') ?? '').trim().toLowerCase(),
+      caduca: q.get('caduca') ?? '',
+      firma: (q.get('firma') ?? '').toLowerCase(),
+    };
+    if (!/^\d{1,9}$/.test(e.id) || !RE_EMAIL.test(e.email) || !/^\d{8}$/.test(e.caduca) || !/^[0-9a-f]{64}$/.test(e.firma)) {
+      guardarEnlace(null);
+      return null;
+    }
+    if (e.caduca < hoy.replaceAll('-', '')) {
+      guardarEnlace(null);
+      if (avisoEnlace && cfg.enlaceTutor) {
+        avisoEnlace.textContent = cfg.enlaceTutor.caducado;
+        avisoEnlace.hidden = false;
+      }
+      return null;
+    }
+    return { ...e, id: Number(e.id) };
+  };
+  const aplicarEnlace = () => {
+    if (!enlace || !campoEmail || !cfg.enlaceTutor) return;
+    campoEmail.value = enlace.email;
+    campoEmail.readOnly = true;
+    campoEmail.setAttribute('aria-readonly', 'true');
+    let ayuda = form.querySelector<HTMLElement>('[data-ayuda-enlace]');
+    if (!ayuda) {
+      ayuda = document.createElement('p');
+      ayuda.className = 'campo__ayuda texto-pequeno';
+      ayuda.id = `${campoEmail.id}-enlace`;
+      ayuda.dataset.ayudaEnlace = '';
+      ayuda.textContent = cfg.enlaceTutor.ayudaEmail;
+      campoEmail.before(ayuda);
+      campoEmail.setAttribute('aria-describedby', `${ayuda.id} ${campoEmail.getAttribute('aria-describedby') ?? ''}`.trim());
+    }
+    if (saludo) {
+      saludo.textContent = enlace.nombre
+        ? cfg.enlaceTutor.saludo.replace('{nombre}', enlace.nombre)
+        : cfg.enlaceTutor.saludo.replace(/^Hola, \{nombre\}\./, 'Hola.');
+      saludo.hidden = false;
+    }
+    for (const w of soloSinEnlace) w.hidden = true;
+  };
+  const quitarEnlace = (aviso?: string) => {
+    enlace = null;
+    guardarEnlace(null);
+    if (campoEmail) {
+      campoEmail.readOnly = false;
+      campoEmail.removeAttribute('aria-readonly');
+      const ayuda = form.querySelector<HTMLElement>('[data-ayuda-enlace]');
+      if (ayuda) {
+        campoEmail.setAttribute('aria-describedby', (campoEmail.getAttribute('aria-describedby') ?? '').replace(ayuda.id, '').trim());
+        ayuda.remove();
+      }
+    }
+    if (saludo) saludo.hidden = true;
+    for (const w of soloSinEnlace) w.hidden = false;
+    if (aviso && avisoEnlace) {
+      avisoEnlace.textContent = aviso;
+      avisoEnlace.hidden = false;
+    }
+  };
+  if (cfg.enlaceTutor) {
+    enlace = leerEnlace();
+    aplicarEnlace();
+    // Mismo documento con otro «#» (p. ej. se pega el enlace con la página ya abierta)
+    window.addEventListener('hashchange', () => {
+      if (!location.hash) return;
+      avisoEnlace?.setAttribute('hidden', '');
+      quitarEnlace();
+      if (campoEmail) campoEmail.value = '';
+      enlace = leerEnlace();
+      aplicarEnlace();
+    });
+  }
 
   if (anadir) {
     anadir.disabled = false;
@@ -382,29 +659,49 @@ function iniciar(form: HTMLFormElement) {
     const errores = controles.map((c) => ({ c, error: validar(c, cfg) })).filter((x) => x.error);
     for (const c of controles) marcar(c, errores.find((x) => x.c === c)?.error ?? null);
 
+    // Jugadores a medias: con datos escritos pero sin pulsar «Añadir jugador» (o editándose).
+    // Un bloque nuevo y vacío no cuenta: simplemente no se envía.
+    const pendientes: { texto: string; foco: HTMLElement }[] = abiertos()
+      .filter((j) => j.dataset.nuevo !== 'si' || tieneDatos(j))
+      .map((j) => ({
+        texto: `Jugador ${numero(j)}: no has terminado de introducir sus datos. Pulsa «${j.dataset.nuevo === 'si' ? cfg.botonConfirmar : cfg.botonGuardar}» o «Cancelar».`,
+        foco: j.querySelector<HTMLElement>('[data-confirmar]')!,
+      }));
+    if (bloque && confirmados().length < cfg.minJugadores && !pendientes.length) {
+      const j = abiertos()[0];
+      pendientes.push({
+        texto: `Añade al menos un jugador: rellena sus datos y pulsa «${cfg.botonConfirmar}».`,
+        foco: (j && controlesDe(j)[0]) || anadir!,
+      });
+    }
+
+    const enlaceA = (texto: string, foco: HTMLElement, href: string) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = texto;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        foco.focus();
+      });
+      li.append(a);
+      return li;
+    };
     const ul = resumen.querySelector('ul')!;
     ul.replaceChildren(
-      ...errores.map(({ c, error }) => {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = `#${c.id}`;
-        a.textContent = `${etiquetaDe(c)}: ${error}`;
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          c.focus();
-        });
-        li.append(a);
-        return li;
-      }),
+      ...pendientes.map((p) => enlaceA(p.texto, p.foco, `#${p.foco.id || form.id}`)),
+      ...errores.map(({ c, error }) => enlaceA(`${etiquetaDe(c)}: ${error}`, c, `#${c.id}`)),
     );
-    resumen.hidden = errores.length === 0;
-    if (errores.length) {
+    const hayErrores = errores.length + pendientes.length > 0;
+    resumen.hidden = !hayErrores;
+    if (hayErrores) {
       resumen.focus();
       return;
     }
 
     // Campo trampa relleno: es un robot. Se simula el éxito y no se envía nada.
     if (trampa?.value) {
+      if (cfg.paginaOk) return location.assign(cfg.paginaOk);
       mostrarRespuesta(form, 'ok', cfg.ok);
       form.reset();
       reiniciarJugadores();
@@ -423,7 +720,7 @@ function iniciar(form: HTMLFormElement) {
         c.dataset.ruta = 'declaraTutorLegal';
         declaraciones.push(v === true);
       } else if (j) {
-        const i = jugadores().indexOf(j);
+        const i = confirmados().indexOf(j);
         c.dataset.ruta = `jugadores[${i}].${c.dataset.destino}`;
         if (v !== undefined) poner((listaJug[i] ??= {}), c.dataset.destino!, v);
       } else {
@@ -431,12 +728,18 @@ function iniciar(form: HTMLFormElement) {
         if (v !== undefined) poner(carga, c.dataset.destino!, v);
       }
     }
-    const numJug = jugadores().length;
+    const numJug = confirmados().length;
     if (bloque) carga.jugadores = Array.from({ length: numJug }, (_, i) => listaJug[i] ?? {});
     if (declaraciones.length) carga.declaraTutorLegal = declaraciones.every(Boolean);
+    if (enlace) carga.enlace = { id: enlace.id, caduca: enlace.caduca, firma: enlace.firma };
 
     if (!webhook) {
-      mostrarRespuesta(form, 'demo', 'Modo demostración: los datos son correctos, pero no se ha enviado nada.');
+      mostrarRespuesta(
+        form,
+        'demo',
+        'Modo demostración: los datos son correctos, pero no se ha enviado nada.',
+        cfg.paginaOk ? { nota: 'Con el envío real se abriría la página de agradecimiento:', enlace: { texto: 'ver la página', href: cfg.paginaOk } } : undefined,
+      );
       if (cajaCarga) {
         cajaCarga.hidden = false;
         cajaCarga.querySelector('pre')!.textContent = JSON.stringify(carga, null, 2);
@@ -453,14 +756,22 @@ function iniciar(form: HTMLFormElement) {
     boton.textContent = textoBoton;
 
     if (r.ok) {
+      // Página de agradecimiento (tutor y jugador); el resto de formularios responde en la misma página.
+      if (cfg.paginaOk) {
+        form.reset();
+        location.assign(cfg.paginaOk);
+        return;
+      }
       form.reset();
       reiniciarJugadores();
       actualizarCondicionales();
-      const sinJug = bloque && numJug === 0 && cfg.okSinJugadores;
-      mostrarRespuesta(form, 'ok', cfg.ok, sinJug ? { nota: cfg.okSinJugadores!, enlace: cfg.okSinJugadoresEnlace } : undefined);
+      aplicarEnlace();
+      mostrarRespuesta(form, 'ok', cfg.ok);
       return;
     }
     const motivos = Array.isArray(r.cuerpo?.errores) ? traducirErrores(form, r.cuerpo!.errores as string[]) : [];
+    // n8n no acepta el enlace (firma o caducidad): se vuelve al modo normal, con el correo editable.
+    if (enlace && r.estado === 422 && motivos.some((m) => /enlace/i.test(m))) quitarEnlace(cfg.enlaceTutor?.noValido);
     if (r.estado === 404 && cfg.r404) mostrarRespuesta(form, 'error', cfg.r404, { enlace: cfg.r404Enlace });
     else if ((r.estado === 400 || r.estado === 422) && motivos.length) mostrarRespuesta(form, 'error', cfg.rechazo, { lista: motivos });
     else mostrarRespuesta(form, 'error', cfg.error);

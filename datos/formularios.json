@@ -1,5 +1,5 @@
 {
-  "_nota": "Especificación de los formularios y de su contrato con n8n. Cada campo lleva en 'destino' la ruta del dato en el JSON que espera el webhook (ver el documento «Webhooks n8n _google · AD Vega Norte»); una ruta con número («jugadores.0.nombre») crea una lista. Un campo de tipo 'seccion' es solo un subtítulo con texto. Una entrada 'incluir' inserta los campos de 'campos_jugador' con un prefijo en el destino. Si la variable de 'webhook_env' está vacía, el formulario funciona en modo demostración: valida y muestra el JSON, pero no envía nada. n8n vuelve a validarlo todo en el servidor.",
+  "_nota": "Especificación de los formularios y de su contrato con n8n. Cada campo lleva en 'destino' la ruta del dato en el JSON que espera el webhook (ver el documento «Webhooks n8n _google · AD Vega Norte»); una ruta con número («jugadores.0.nombre») crea una lista. Los campos opcionales no llevan «(opcional)» en la etiqueta: los obligatorios se marcan con asterisco. Un campo de tipo 'seccion' es solo un subtítulo con texto. Una entrada 'incluir' inserta los campos de 'campos_jugador' con un prefijo en el destino. Si la variable de 'webhook_env' está vacía, el formulario funciona en modo demostración: valida y muestra el JSON, pero no envía nada. n8n vuelve a validarlo todo en el servidor.",
   "version_politica": "1.0",
   "_version_politica": "Debe coincidir con la versión publicada en contenido/paginas/legal/privacidad.md y existir en BD_Potenciales › Parametros.VersionPolitica.",
   "edad_minima_colaborador": 16,
@@ -14,13 +14,13 @@
   },
   "campos_jugador": [
     { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "nombre" },
-    { "nombre": "apellidos", "etiqueta": "Apellidos (opcional)", "tipo": "texto", "obligatorio": false, "max": 80, "destino": "apellidos" },
-    { "nombre": "fecha_nacimiento", "etiqueta": "Fecha de nacimiento", "tipo": "fecha", "obligatorio": true, "edad_maxima": 19, "destino": "fechaNacimiento" },
-    { "nombre": "categoria", "etiqueta": "Categoría (opcional)", "tipo": "seleccion", "opciones_desde": "categorias", "obligatorio": false, "destino": "categoria", "ayuda": "La proponemos según el año de nacimiento. Cámbiala o déjala en blanco si no la conoces." },
-    { "nombre": "club_procedencia", "etiqueta": "Club en el que juega (opcional)", "tipo": "texto", "obligatorio": false, "max": 60, "destino": "clubProcedencia" },
-    { "nombre": "equipo_letra", "etiqueta": "Sección o letra del equipo (opcional)", "tipo": "letra", "obligatorio": false, "max": 3, "destino": "equipoLetra", "ayuda": "Por ejemplo, B si juega en el Alevín B." },
-    { "nombre": "division", "etiqueta": "División (opcional)", "tipo": "seleccion", "opciones_desde": "division", "obligatorio": false, "destino": "division" },
-    { "nombre": "demarcacion", "etiqueta": "Posición (opcional)", "tipo": "seleccion", "opciones_desde": "demarcacion", "obligatorio": false, "destino": "demarcacion" },
+    { "nombre": "apellidos", "etiqueta": "Apellidos", "tipo": "texto", "obligatorio": false, "max": 80, "destino": "apellidos" },
+    { "nombre": "anio_nacimiento", "etiqueta": "Año de nacimiento", "tipo": "anio", "obligatorio": true, "edad_maxima": 19, "destino": "anioNacimiento" },
+    { "nombre": "categoria", "etiqueta": "Categoría", "tipo": "seleccion", "opciones_desde": "categorias", "obligatorio": false, "destino": "categoria", "ayuda": "La proponemos según el año de nacimiento. Puedes cambiarla." },
+    { "nombre": "club_procedencia", "etiqueta": "Club en el que juega", "tipo": "texto", "obligatorio": false, "max": 60, "destino": "clubProcedencia" },
+    { "nombre": "equipo_letra", "etiqueta": "Sección o letra del equipo", "tipo": "letra", "obligatorio": false, "max": 3, "destino": "equipoLetra", "ayuda": "Por ejemplo, B si juega en el Alevín B." },
+    { "nombre": "division", "etiqueta": "División", "tipo": "seleccion", "opciones_desde": "division", "obligatorio": false, "destino": "division" },
+    { "nombre": "demarcacion", "etiqueta": "Posición", "tipo": "seleccion", "opciones_desde": "demarcacion", "obligatorio": false, "destino": "demarcacion" },
     { "nombre": "tutor_legal", "etiqueta": "Soy el padre, la madre o el tutor legal de este jugador y estoy autorizado para facilitar sus datos", "tipo": "casilla", "obligatorio": true, "solo_tutor": true, "destino": "declaraTutorLegal" }
   ],
   "formularios": [
@@ -32,26 +32,28 @@
       "fijos": { "accion": "alta", "formulario": "familias" },
       "campos": [
         { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre", "autocompletar": "given-name" },
-        { "nombre": "apellido1", "etiqueta": "Primer apellido (opcional)", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1", "autocompletar": "family-name" },
-        { "nombre": "apellido2", "etiqueta": "Segundo apellido (opcional)", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1", "autocompletar": "family-name" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
         { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
-        { "nombre": "telefono", "etiqueta": "Teléfono (opcional)", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
+        { "nombre": "telefono", "etiqueta": "Teléfono", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
       ],
       "jugadores": {
         "minimo": 0,
-        "titulo": "Datos de los jugadores (opcional)",
+        "titulo": "Datos de los jugadores",
         "intro": "Para pedir información basta con tus datos. Puedes añadir ahora los datos de tus hijos o hacerlo más adelante, en cualquier momento, desde el enlace que te enviaremos por correo o desde la página Completar datos de jugadores.",
         "enlace": { "texto": "Completar datos de jugadores", "ruta": "/ven-a-jugar/completar-jugadores" },
         "boton_primero": "+ Añadir jugador",
-        "boton_otro": "+ Añadir jugador"
+        "boton_otro": "+ Añadir otro jugador",
+        "boton_confirmar": "Añadir jugador",
+        "boton_guardar": "Guardar cambios"
       },
       "primera_capa": "familias",
       "consentimientos": [
         { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" },
-        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club (opcional)", "obligatorio": false, "destino": "consentimientoComercial" }
+        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club", "obligatorio": false, "destino": "consentimientoComercial" }
       ],
-      "respuesta_ok": "Gracias. Hemos recibido tu solicitud y te respondemos en un máximo de 5 días laborables.",
-      "respuesta_ok_sin_jugadores": "Cuando quieras, puedes añadir los datos de tus hijos en esta página:"
+      "respuesta_ok": "Gracias por confiar en AD Vega Norte. Nos pondremos en contacto contigo.",
+      "pagina_ok": "/ven-a-jugar/gracias"
     },
     {
       "id": "jugadores",
@@ -61,20 +63,21 @@
       "fijos": { "accion": "alta", "formulario": "jugadores", "consentimientoComercial": false },
       "campos": [
         { "tipo": "seccion", "nombre": "seccion_jugador", "etiqueta": "Tus datos" },
-        { "incluir": "campos_jugador", "prefijo": "jugadores.0.", "regla_fecha": "jugador_menor" },
+        { "incluir": "campos_jugador", "prefijo": "jugadores.0.", "regla_anio": "jugador_menor", "categorias": ["Cadete", "Juvenil"] },
         { "nombre": "declara_mayor14", "etiqueta": "Declaro que tengo 14 años o más", "tipo": "casilla", "obligatorio": true, "destino": "declaraMayor14" },
         { "tipo": "seccion", "nombre": "seccion_tutor", "etiqueta": "Tu padre, madre o tutor", "texto": "Le informaremos por correo electrónico de que has pedido información al club. Para incorporarte al club siempre necesitaremos su autorización." },
         { "nombre": "nombre", "etiqueta": "Nombre de tu padre, madre o tutor", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre" },
-        { "nombre": "apellido1", "etiqueta": "Primer apellido (opcional)", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1" },
-        { "nombre": "apellido2", "etiqueta": "Segundo apellido (opcional)", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
         { "nombre": "email", "etiqueta": "Correo electrónico de tu padre, madre o tutor", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
-        { "nombre": "telefono", "etiqueta": "Teléfono de tu padre, madre o tutor (opcional)", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
+        { "nombre": "telefono", "etiqueta": "Teléfono de tu padre, madre o tutor", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
       ],
       "primera_capa": "jugadores",
       "consentimientos": [
         { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" }
       ],
-      "respuesta_ok": "Gracias. Hemos recibido tu solicitud y hemos informado a tu padre, madre o tutor. Os responderemos en un máximo de 5 días laborables."
+      "respuesta_ok": "Gracias por confiar en AD Vega Norte. Informaremos a tu padre, madre o tutor y nos pondremos en contacto con él o con ella.",
+      "pagina_ok": "/ven-a-jugar/gracias-jugador"
     },
     {
       "id": "completar-jugadores",
@@ -85,14 +88,30 @@
       "campos": [
         { "nombre": "email", "etiqueta": "Correo electrónico con el que nos pediste información", "tipo": "email", "obligatorio": true, "destino": "contacto.email" }
       ],
-      "jugadores": { "minimo": 1, "titulo": "Jugadores", "intro": "Añade uno o varios jugadores. Si alguno ya estaba registrado con el mismo nombre, apellidos y fecha de nacimiento, actualizamos sus datos.", "boton_primero": "+ Añadir jugador", "boton_otro": "+ Añadir jugador" },
+      "jugadores": {
+        "minimo": 1,
+        "titulo": "Jugadores",
+        "intro": "Añade uno o varios jugadores. Si alguno ya estaba registrado con el mismo nombre, apellidos y año de nacimiento, actualizamos sus datos.",
+        "boton_primero": "+ Añadir jugador",
+        "boton_otro": "+ Añadir otro jugador",
+        "boton_confirmar": "Añadir jugador",
+        "boton_guardar": "Guardar cambios"
+      },
       "primera_capa": "familias",
       "consentimientos": [
         { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" }
       ],
       "respuesta_ok": "Gracias. Hemos añadido los datos a tu solicitud y te hemos escrito para confirmarlo.",
       "respuesta_404": "No encontramos ninguna solicitud con ese correo. Revisa que sea el mismo con el que nos escribiste o pide información primero.",
-      "respuesta_404_enlace": { "texto": "Pedir información", "ruta": "/ven-a-jugar/pide-informacion" }
+      "respuesta_404_enlace": { "texto": "Pedir información", "ruta": "/ven-a-jugar/pide-informacion" },
+      "enlace_tutor": {
+        "_nota": "Enlace personal del correo de agradecimiento (n8n): #id, nombre, email, caduca y firma. Con él, la página saluda al tutor, fija su correo y oculta «Cómo funciona»; la firma la comprueba n8n.",
+        "saludo": "Hola, {nombre}. Gracias por pedirnos información. Añade aquí a tus hijos: con sus datos podremos orientarte sobre la categoría y el equipo que mejor les encajan.",
+        "ayuda_email": "Es el correo con el que nos pediste información. Lo hemos rellenado por ti y no se puede cambiar.",
+        "caducado": "El enlace del correo ha caducado. Escribe el correo con el que nos pediste información y añade a tus hijos.",
+        "no_valido": "No hemos podido usar el enlace del correo. Escribe el correo con el que nos pediste información y vuelve a enviar el formulario."
+      },
+      "pagina_ok": "/ven-a-jugar/gracias-completar"
     },
     {
       "id": "entrenadores",
@@ -103,12 +122,12 @@
       "campos": [
         { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre", "autocompletar": "given-name" },
         { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.apellido1", "autocompletar": "family-name" },
-        { "nombre": "apellido2", "etiqueta": "Segundo apellido (opcional)", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
         { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
-        { "nombre": "telefono", "etiqueta": "Teléfono (opcional)", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" },
+        { "nombre": "telefono", "etiqueta": "Teléfono", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" },
         { "nombre": "titulacion", "etiqueta": "Titulación", "tipo": "seleccion", "opciones": ["Sin titulación todavía", "Monitor o nivel 1", "Nivel 2", "Nivel 3 o UEFA", "Otra"], "obligatorio": true, "destino": "entrenador.titulacion" },
-        { "nombre": "experiencia", "etiqueta": "Experiencia y categorías que has entrenado (opcional)", "tipo": "textarea", "obligatorio": false, "max": 1000, "destino": "entrenador.experiencia" },
-        { "nombre": "categoria_interes", "etiqueta": "Categoría que te interesa (opcional)", "tipo": "seleccion", "opciones": ["Prebenjamín", "Benjamín", "Alevín", "Infantil", "Cadete", "Juvenil", "Porteros", "Me da igual"], "obligatorio": false, "destino": "entrenador.categoriaInteres" },
+        { "nombre": "experiencia", "etiqueta": "Experiencia y categorías que has entrenado", "tipo": "textarea", "obligatorio": false, "max": 1000, "destino": "entrenador.experiencia" },
+        { "nombre": "categoria_interes", "etiqueta": "Categoría que te interesa", "tipo": "seleccion", "opciones": ["Prebenjamín", "Benjamín", "Alevín", "Infantil", "Cadete", "Juvenil", "Porteros", "Me da igual"], "obligatorio": false, "destino": "entrenador.categoriaInteres" },
         { "nombre": "mayor_edad", "etiqueta": "¿Tienes 18 años o más?", "tipo": "sino", "obligatorio": true, "destino": "entrenador.mayorEdad" },
         { "nombre": "fecha_nacimiento", "etiqueta": "Fecha de nacimiento", "tipo": "fecha", "obligatorio": true, "regla": "colaborador_menor", "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.fechaNacimiento" },
         { "nombre": "nombre_tutor", "etiqueta": "Nombre y apellidos de tu padre, madre o tutor", "tipo": "texto", "obligatorio": true, "max": 80, "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.nombreTutor" },
@@ -118,7 +137,7 @@
       "primera_capa": "entrenadores",
       "consentimientos": [
         { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" },
-        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club (opcional)", "obligatorio": false, "destino": "consentimientoComercial" }
+        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club", "obligatorio": false, "destino": "consentimientoComercial" }
       ],
       "respuesta_ok": "Gracias. Hemos recibido tu candidatura y un coordinador se pondrá en contacto contigo en un máximo de 5 días laborables."
     },

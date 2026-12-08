@@ -4,7 +4,7 @@ import { club, formularios as spec } from './datos';
 export interface Campo {
   nombre: string;
   etiqueta: string;
-  tipo: 'texto' | 'email' | 'tel' | 'textarea' | 'seleccion' | 'fecha' | 'sino' | 'casilla' | 'letra' | 'seccion';
+  tipo: 'texto' | 'email' | 'tel' | 'textarea' | 'seleccion' | 'fecha' | 'anio' | 'sino' | 'casilla' | 'letra' | 'seccion';
   obligatorio: boolean;
   /** Ruta del dato en el JSON del webhook, p. ej. «contacto.email» o «jugadores.0.nombre» (vacía en una sección) */
   destino: string;
@@ -19,6 +19,8 @@ export interface Campo {
   autocompletar?: string;
   edad_maxima?: number;
   regla?: 'colaborador_menor' | 'jugador_menor';
+  /** Campo del jugador en el formulario del propio jugador: año obligatorio de 14 a 17 años */
+  regla_anio?: 'jugador_menor';
   mostrar_si?: { campo: string; valor: string };
 }
 
@@ -37,6 +39,10 @@ export interface BloqueJugadores {
   enlace?: { texto: string; ruta: string };
   boton_primero: string;
   boton_otro: string;
+  /** Botón al final de los datos de un jugador: lo pasa a la lista */
+  boton_confirmar: string;
+  /** El mismo botón cuando se editan los datos de un jugador ya añadido */
+  boton_guardar: string;
 }
 
 export interface Formulario {
@@ -50,7 +56,10 @@ export interface Formulario {
   primera_capa: keyof typeof spec.primera_capa;
   consentimientos: Consentimiento[];
   respuesta_ok: string;
-  respuesta_ok_sin_jugadores?: string;
+  /** Página de agradecimiento a la que se va tras un envío correcto */
+  pagina_ok?: string;
+  /** Enlace personal firmado del correo (completar jugadores): textos para saludar al tutor */
+  enlace_tutor?: { saludo: string; ayuda_email: string; caducado: string; no_valido: string };
   respuesta_404?: string;
   respuesta_404_enlace?: { texto: string; ruta: string };
 }
@@ -61,6 +70,17 @@ export const edadMinimaColaborador = spec.edad_minima_colaborador;
 export const edadMinimaJugador = spec.edad_minima_jugador;
 export const maxJugadores = spec.max_jugadores;
 export const camposJugador = spec.campos_jugador as Campo[];
+
+/**
+ * Años que ofrece el desplegable «Año de nacimiento», del más reciente al más antiguo.
+ * Formulario del propio jugador: de 14 a 18 años antes del actual (n8n acepta el mismo rango:
+ * con solo el año, quien nació hace 18 años puede tener aún 17, y la casilla de 14 años lo completa).
+ * Tutor: del año actual a `edad_maxima` años antes. El navegador lo recalcula con su fecha.
+ */
+export function aniosDe(c: Campo, anioActual = new Date().getFullYear()): number[] {
+  const [min, max] = c.regla_anio === 'jugador_menor' ? [edadMinimaJugador, 18] : [0, c.edad_maxima ?? 19];
+  return Array.from({ length: max - min + 1 }, (_, i) => anioActual - min - i);
+}
 
 /** Primera capa informativa de protección de datos (WEB-02). */
 export function primeraCapa(f: Formulario) {
@@ -84,7 +104,9 @@ export function opcionesDe(c: Campo): string[] {
 interface Inclusion {
   incluir: 'campos_jugador';
   prefijo: string;
-  regla_fecha?: Campo['regla'];
+  regla_anio?: Campo['regla_anio'];
+  /** Opciones de categoría que tienen sentido en este formulario (p. ej. solo Cadete y Juvenil) */
+  categorias?: string[];
 }
 
 /** Expande las entradas `incluir` (campos del jugador con un prefijo en el destino, sin los que son solo del tutor). */
@@ -97,7 +119,8 @@ function expandir(campos: (Campo | Inclusion)[]): Campo[] {
             ...j,
             nombre: `jugador_${j.nombre}`,
             destino: c.prefijo + j.destino,
-            ...(j.tipo === 'fecha' && c.regla_fecha ? { regla: c.regla_fecha, edad_maxima: undefined } : {}),
+            ...(j.tipo === 'anio' && c.regla_anio ? { regla_anio: c.regla_anio, obligatorio: true, edad_maxima: undefined } : {}),
+            ...(j.destino === 'categoria' && c.categorias ? { opciones: c.categorias, opciones_desde: undefined } : {}),
           }))
       : [c],
   );

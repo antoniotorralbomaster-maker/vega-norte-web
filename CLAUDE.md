@@ -59,8 +59,8 @@ Menú principal: Inicio · El club · Equipos · Ven a jugar · Cuerpo técnico 
 ## Reglas de menores (prevalecen sobre el diseño)
 - Nunca apellidos de menores en ninguna página publicada, ficha ni dato de ejemplo.
 - Nunca un menor en primer plano. Nunca se señala a un menor por un error, expulsión o lesión.
-- «Pide información» tiene dos opciones. **Tutor**: aporta sus datos y, si quiere, de 1 a 6 jugadores (ahora o en «Completar datos de jugadores»), cada uno con su casilla obligatoria de tutor legal. **Jugador de 14 a 17 años** (LOPDGDD art. 7): aporta sus datos, declara tener 14 años o más (la fecha se comprueba) y da el contacto de su tutor, a quien n8n informa por correo; sin correo ni teléfono del menor y sin comunicaciones comerciales.
-- Del jugador solo se piden: nombre y fecha de nacimiento (obligatorios); apellidos, categoría, club, sección o letra, división y posición (opcionales). Nunca DNI, fotos ni datos de salud.
+- «Pide información» tiene dos opciones. **Tutor**: aporta sus datos y, si quiere, de 1 a 6 jugadores (ahora o en «Completar datos de jugadores»), cada uno con su casilla obligatoria de tutor legal y confirmado con «Añadir jugador». **Jugador de 14 a 17 años** (LOPDGDD art. 7): aporta sus datos, declara tener 14 años o más (el año se comprueba) y da el contacto de su tutor, a quien n8n informa por correo; sin correo ni teléfono del menor y sin comunicaciones comerciales.
+- Del jugador solo se piden: nombre y año de nacimiento, no la fecha (obligatorios); apellidos, categoría, club, sección o letra, división y posición (opcionales). En la ruta del jugador de 14 a 17 años el año controla la edad y la categoría solo puede ser Cadete o Juvenil. Nunca DNI, fotos ni datos de salud.
 - Casilla de privacidad obligatoria; casilla de comunicaciones opcional y separada. Ninguna casilla marcada por defecto.
 - Entrenadores: desde 16 años; con 16 o 17, datos y autorización del tutor (WEB-20..24).
 - Las reglas se comprueban en `scripts/comprobar.mjs` (sección 6) y `scripts/accesibilidad.mjs`. Fuente: documento «Requisitos legales · Web y flujos n8n de Potenciales».

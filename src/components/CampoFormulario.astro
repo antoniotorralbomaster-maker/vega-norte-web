@@ -3,7 +3,7 @@
 // contacto, del entrenador…) y la plantilla de cada jugador.
 // Cada control lleva `data-destino` (ruta en el JSON para n8n), `data-etiqueta`
 // y `data-error` (id de la caja de error), que usa src/scripts/formulario.ts.
-import { opcionesDe, type Campo } from '../lib/formularios';
+import { aniosDe, opcionesDe, type Campo } from '../lib/formularios';
 
 interface Props {
   campo: Campo;
@@ -20,7 +20,7 @@ const idAyuda = c.ayuda ? `${id}-ayuda` : undefined;
 const describe = [idAyuda, idError].filter(Boolean).join(' ');
 const datos = {
   'data-destino': c.destino,
-  'data-etiqueta': c.etiqueta.replace(/ \(opcional\)$/, ''),
+  'data-etiqueta': c.etiqueta,
   'data-error': idError,
   'data-tipo': c.tipo,
 };
@@ -76,6 +76,11 @@ const condicional = c.mostrar_si
         <select {...comunes}>
           <option value="">Elige una opción</option>
           {opcionesDe(c).map((o) => <option value={o}>{o}</option>)}
+        </select>
+      ) : c.tipo === 'anio' ? (
+        <select {...comunes} class="campo--anio" data-regla-anio={c.regla_anio} data-edad-maxima={c.edad_maxima}>
+          <option value="">Elige el año</option>
+          {aniosDe(c).map((a) => <option value={a}>{a}</option>)}
         </select>
       ) : c.tipo === 'fecha' ? (
         <input {...comunes} type="date" min="1900-01-01" autocomplete="off" data-edad-maxima={c.edad_maxima} data-regla={c.regla} />

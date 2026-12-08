@@ -22,8 +22,8 @@ Asociación Deportiva Vega Norte, NIF G-87654321, Camino de la Vega s/n, 28108, 
 | Formulario | Datos | Finalidad |
 |---|---|---|
 | Pide información, como padre, madre o tutor | Tuyos: nombre, correo y, si quieres, apellidos y teléfono | Responder a tu solicitud de información o de prueba |
-| Datos de los jugadores (opcional, en el mismo formulario o más adelante) | Del jugador: nombre y fecha de nacimiento; y, si quieres, apellidos, categoría, club y sección o letra del equipo en el que juega, división y posición | Orientarte sobre la categoría y el equipo que mejor le encajan y, si procede, proponer una fecha de prueba |
-| Pide información, como jugador de 14 a 17 años | Del jugador, los mismos datos. De su padre, madre o tutor: nombre, correo y, si los indica, apellidos y teléfono | Responder a la solicitud e informar de ella al padre, madre o tutor |
+| Datos de los jugadores (opcional, en el mismo formulario o más adelante) | Del jugador: nombre y año de nacimiento; y, si quieres, apellidos, categoría, club y sección o letra del equipo en el que juega, división y posición | Orientarte sobre la categoría y el equipo que mejor le encajan y, si procede, proponer una fecha de prueba |
+| Pide información, como jugador de 14 a 17 años | Del jugador, los mismos datos; con el año comprobamos que tiene de 14 a 17 años. De su padre, madre o tutor: nombre, correo y, si los indica, apellidos y teléfono | Responder a la solicitud e informar de ella al padre, madre o tutor |
 | Entrenadores | Nombre, apellidos, correo, teléfono (opcional), titulación, experiencia, categoría que te interesa y si eres mayor de edad. Si tienes 16 o 17 años, también tu fecha de nacimiento y el nombre y el correo de tu padre, madre o tutor | Valorar tu candidatura |
 | Contacto | Nombre, correo y mensaje | Responder a tu mensaje |
 | Comunicaciones del club (casilla opcional) | Correo, nombre, fecha y versión de esta política en el momento de aceptar | Enviarte información y novedades del club |
