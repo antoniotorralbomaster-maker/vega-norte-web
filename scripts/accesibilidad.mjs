@@ -57,6 +57,7 @@ const RUTAS = [
   '/legal/privacidad',
   '/legal/cookies',
   '/legal/aviso-legal',
+  '/panel',
   '/404',
   ...readdirSync(join(RAIZ, 'dist/noticias'), { withFileTypes: true })
     .filter((d) => d.isDirectory())

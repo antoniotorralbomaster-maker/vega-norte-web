@@ -1,0 +1,41 @@
+{
+  "_nota": "Datos FICTICIOS de demostración del panel (/panel). Tienen la misma forma que el JSON que devolverá el flujo de n8n «vn-panel-resumen». Solo cifras agregadas: nunca nombres, correos, teléfonos ni DNI. Contrato: docs/panel.md",
+  "version": "1.0",
+  "demo": true,
+  "generado": "2026-12-08T12:00:00+01:00",
+  "solicitudes": {
+    "total": 16,
+    "ultimos_30_dias": 7,
+    "comunicaciones_aceptadas_pct": 50,
+    "fichas_bloqueadas": 0,
+    "por_tipo": [
+      { "clave": "TutorInteresado", "etiqueta": "Tutor con jugadores", "valor": 9 },
+      { "clave": "TutorContacto", "etiqueta": "Tutor sin jugadores", "valor": 2 },
+      { "clave": "EntrenadorContacto", "etiqueta": "Entrenador o colaborador", "valor": 5 }
+    ]
+  },
+  "jugadores_potenciales": {
+    "total": 11,
+    "por_categoria": [
+      { "etiqueta": "Prebenjamín", "valor": 2 },
+      { "etiqueta": "Benjamín", "valor": 3 },
+      { "etiqueta": "Alevín", "valor": 2 },
+      { "etiqueta": "Infantil", "valor": 2 },
+      { "etiqueta": "Cadete", "valor": 1 },
+      { "etiqueta": "Sin indicar", "valor": 1 }
+    ]
+  },
+  "club": { "jugadores_activos": 665, "equipos": 38 },
+  "cuotas": {
+    "por_concepto": [
+      { "concepto": "Matrícula", "pagado": 52, "retrasado": 0, "pendiente": 613 },
+      { "concepto": "Mensualidad 1", "pagado": 590, "retrasado": 75, "pendiente": 0 },
+      { "concepto": "Mensualidad 2", "pagado": 540, "retrasado": 125, "pendiente": 0 },
+      { "concepto": "Mensualidad 3", "pagado": 0, "retrasado": 0, "pendiente": 300 }
+    ],
+    "importe": { "cobrado": 144960, "retrasado": 24000, "pendiente": 149340 }
+  },
+  "conciliacion": { "coincide": 17, "duda": 8, "sin_identificar": 2 },
+  "avisos": { "enviados": 83 },
+  "contenidos": null
+}

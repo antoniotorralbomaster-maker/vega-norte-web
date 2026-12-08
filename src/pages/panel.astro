@@ -1,0 +1,166 @@
+---
+// Panel de consulta del club (solo lectura, solo cifras agregadas). Ver docs/panel.md.
+// Sin PUBLIC_PANEL_URL enseña datos ficticios de demostración (datos/panel-demo.json).
+// Con la URL del flujo de n8n, el navegador pide las cifras reales al cargar.
+import Base from '../layouts/Base.astro';
+import { datosDemo, htmlPanel } from '../lib/panel';
+
+const env = import.meta.env as Record<string, string | undefined>;
+const url = env.PUBLIC_PANEL_URL?.trim() ?? '';
+const clave = env.PUBLIC_PANEL_CLAVE?.trim() ?? '';
+// Con la conexión activa no se pinta ninguna cifra al construir: solo llegan las reales.
+const inicial = url ? '' : htmlPanel(datosDemo);
+---
+
+<Base titulo="Panel del club" descripcion="Cifras del club para quien lo gestiona: solicitudes, cuotas y conciliación de pagos.">
+  <header class="pagina__cabecera sobre-arena">
+    <div class="contenedor">
+      <div>
+        <p class="pagina__seccion texto-pequeno">Uso interno</p>
+        <h1>Panel del club</h1>
+        <div class="pagina__entradilla">
+          <p>Un resumen de cómo va el club, sin nombres ni datos personales. Solo se puede consultar.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="contenedor panel" data-panel data-url={url} data-clave={clave}>
+    <div data-panel-contenido set:html={inicial} />
+    {url && <noscript><p class="panel-aviso sobre-arena">Para ver las cifras hace falta activar JavaScript.</p></noscript>}
+  </div>
+</Base>
+
+<script>
+  import { iniciarPanel } from '../scripts/panel';
+  iniciarPanel();
+</script>
+
+<style is:global>
+  .panel {
+    padding-block: 2rem 4rem;
+  }
+
+  .panel-aviso {
+    margin: 0 0 2rem;
+    padding: 1.25rem 1.5rem;
+    border-left: 6px solid var(--vn-granate);
+    border-radius: 4px;
+  }
+
+  .panel-aviso p {
+    margin: 0;
+  }
+
+  .panel-fecha {
+    margin: 0 0 1.5rem;
+    color: var(--vn-gris);
+  }
+
+  .panel-bloque {
+    margin-top: 3rem;
+  }
+
+  .panel-bloque > p {
+    margin: 0 0 1rem;
+  }
+
+  .panel-cifras {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .panel-cifras--resumen {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  @media (min-width: 600px) {
+    .panel-cifras:not(.panel-cifras--resumen) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .panel-cifra {
+    display: flex;
+    flex-direction: column;
+    border-top: 4px solid var(--vn-rojo);
+    padding-top: 0.75rem;
+  }
+
+  .panel-cifra__numero {
+    font: var(--vn-h1);
+    letter-spacing: 0.01em;
+    color: var(--vn-granate);
+  }
+
+  .panel-cifra__texto {
+    font: var(--vn-texto-pequeno);
+    font-size: 16px;
+    line-height: 22px;
+    color: var(--vn-gris);
+  }
+
+  .panel-estados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0 0 1rem;
+  }
+
+  .panel-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-punto {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .panel-punto--pagado,
+  .panel-barra__tramo--pagado {
+    background: var(--vn-victoria);
+  }
+
+  .panel-punto--retrasado,
+  .panel-barra__tramo--retrasado {
+    background: var(--vn-empate);
+  }
+
+  .panel-punto--pendiente,
+  .panel-barra__tramo--pendiente {
+    background: var(--vn-derrota);
+  }
+
+  .panel-barra {
+    display: flex;
+    width: 100%;
+    min-width: 8rem;
+    height: 0.875rem;
+    border-radius: 4px;
+    background: var(--vn-arena);
+    overflow: hidden;
+  }
+
+  .panel-barra__tramo--marca {
+    background: var(--vn-granate);
+  }
+
+  .panel-celda-barra {
+    width: 35%;
+  }
+
+  .panel-pie {
+    margin: 0.75rem 0 0;
+    color: var(--vn-gris);
+  }
+</style>
