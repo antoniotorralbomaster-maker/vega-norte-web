@@ -15,6 +15,19 @@ Rama `feature/rediseno-web-moderno`, creada desde `feature/integracion-n8n` (dic
 - **Formularios.** Cada formulario es una tarjeta. Desde 640 px de ancho, los campos cortos van por parejas: apellidos, correo y teléfono, datos del tutor y del jugador. Solo cambia el CSS: los campos, el `destino`, los consentimientos, la primera capa de protección de datos y la lógica de `formulario.ts` no se tocan. El orden del código, de lectura y de tabulación es el mismo. Cada consentimiento va en su propia tarjeta, sin ninguna casilla marcada.
 - **Grafismo nuevo.** `Brote.astro` es el brote del escudo usado como ilustración decorativa, igual que en la primera equipación. Es SVG, decorativo y sin personas.
 
+### Ficha del jugador (formulario del tutor y «Completar datos de jugadores»)
+
+- **Filas por tema** en una rejilla de 6 columnas:
+  - nombre y apellidos;
+  - año de nacimiento y categoría;
+  - club (ancho) y sección o letra (estrecho);
+  - división y posición.
+- La casilla de tutor legal ocupa todo el ancho, en su propio recuadro.
+- **Alineación.** Cada campo usa `subgrid`: etiqueta, ayuda, control y error comparten filas. Así los dos controles de una fila quedan a la misma altura aunque solo uno tenga texto de ayuda. El mismo criterio se aplica a los campos emparejados de todos los formularios, también a la ruta del jugador de 14 a 17 años.
+- **Botones.** «Añadir jugador» pasa a botón principal y en móvil ocupa todo el ancho.
+- **Ficha ya añadida.** Muestra los datos en dos columnas.
+- **Qué no cambia.** Solo cambia el CSS y la clase del botón. Se mantienen los campos, el orden del código y de tabulación, `destino` y `formulario.ts`.
+
 ## Decisiones frente al encargo
 
 - **Degradados.** Pedían degradados sutiles, pero el Manual v1.0 los prohíbe y `scripts/comprobar.mjs` los rechaza. Se sustituyen por capas planas tono sobre tono (`color-mix` entre colores de la paleta), que es el mismo recurso de la camiseta.

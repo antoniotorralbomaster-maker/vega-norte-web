@@ -134,7 +134,7 @@ const config = {
                 ))}
               </div>
               <p class="jugador__botones">
-                <button type="button" class="boton boton--secundario" data-confirmar>{J.boton_confirmar}</button>
+                <button type="button" class="boton" data-confirmar>{J.boton_confirmar}</button>
                 <button type="button" class="formulario__enlace" data-cancelar>
                   Cancelar<span class="solo-lectores"> (jugador <span data-numero>1</span>)</span>
                 </button>
@@ -272,7 +272,8 @@ const config = {
   @media (min-width: 640px) {
     .formulario {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      /* 6 columnas: los campos emparejados ocupan 3 + 3; club y letra, 4 + 2 */
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       column-gap: 1.25rem;
       align-items: start;
       padding: 2.5rem 2.5rem 2rem;
@@ -291,19 +292,62 @@ const config = {
         [data-campo='telefono'],
         [data-campo='nombre_tutor'],
         [data-campo='email_tutor'],
-        [data-campo='anio_nacimiento'],
-        [data-campo='categoria'],
-        [data-campo='club_procedencia'],
-        [data-campo='equipo_letra'],
-        [data-campo='division'],
-        [data-campo='demarcacion']
+        [data-campo='jugador_nombre'],
+        [data-campo='jugador_apellidos'],
+        [data-campo='jugador_anio_nacimiento'],
+        [data-campo='jugador_categoria'],
+        [data-campo='jugador_division'],
+        [data-campo='jugador_demarcacion']
       ) {
-      grid-column: auto;
+      grid-column: span 3;
+    }
+
+    /* Club (ancho) y sección o letra (estrecho) en la misma fila */
+    .formulario > [data-campo='jugador_club_procedencia'] {
+      grid-column: span 4;
+    }
+
+    .formulario > [data-campo='jugador_equipo_letra'] {
+      grid-column: span 2;
+    }
+
+    .formulario > .campo[data-campo='jugador_anio_nacimiento'] select.campo--anio,
+    .formulario > .campo[data-campo='jugador_equipo_letra'] input.campo--corto {
+      max-width: none;
     }
 
     /* «Escríbenos»: nombre y correo en la misma fila */
     #f-contacto > :is([data-campo='nombre'], [data-campo='email']) {
-      grid-column: auto;
+      grid-column: span 3;
+    }
+
+    /* Campos por parejas alineados: etiqueta, ayuda, control y error comparten filas
+       (subgrid), de modo que los dos controles de una fila quedan a la misma altura
+       aunque solo uno de ellos tenga texto de ayuda (p. ej. Año | Categoría). */
+    .formulario > .campo:not(.campo--casilla, .campo--sino) {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .formulario > .campo:not(.campo--casilla, .campo--sino) > .campo__etiqueta {
+      grid-row: 1;
+      align-self: end;
+    }
+
+    .formulario > .campo:not(.campo--casilla, .campo--sino) > .campo__ayuda {
+      grid-row: 2;
+      margin: 0 0 0.375rem;
+    }
+
+    .formulario > .campo:not(.campo--casilla, .campo--sino) > :is(input, select, textarea) {
+      grid-row: 3;
+      align-self: start;
+    }
+
+    .formulario > .campo:not(.campo--casilla, .campo--sino) > .campo__error {
+      grid-row: 4;
     }
 
     /* Completar datos: el correo va solo, a todo el ancho */
@@ -575,9 +619,15 @@ const config = {
 
   .formulario .jugador__editor {
     margin: 0;
-    padding: 1.25rem 1.25rem 0.25rem;
+    padding: 1.5rem 1.5rem 0.5rem;
     border: 0;
     min-width: 0;
+  }
+
+  @media (max-width: 599px) {
+    .formulario .jugador__editor {
+      padding: 1.25rem 1rem 0.5rem;
+    }
   }
 
   .formulario .jugador__editor[hidden],
@@ -598,19 +648,85 @@ const config = {
   }
 
   .formulario .jugador__editor .jugador__titulo {
-    margin-bottom: 1rem;
+    float: left; /* la leyenda se comporta como un bloque normal */
+    width: 100%;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--vn-arena);
+  }
+
+  .formulario .jugador__editor .jugador__titulo + * {
+    clear: both;
+  }
+
+  /* Ficha de edición del jugador (formulario del tutor y «Completar datos de jugadores»).
+     Rejilla de 6 columnas con filas que agrupan datos relacionados:
+       Nombre | Apellidos
+       Año de nacimiento | Categoría
+       Club en el que juega (ancho) | Sección o letra (estrecho)
+       División | Posición
+       Casilla de tutor legal (todo el ancho)
+     Cada campo usa subgrid para que etiqueta, ayuda, control y error compartan filas:
+     así los controles de una misma fila quedan alineados aunque solo uno tenga ayuda. */
+  .formulario .jugador__campos .campo select.campo--anio,
+  .formulario .jugador__campos .campo input.campo--corto {
+    max-width: none;
   }
 
   @media (min-width: 600px) {
     .formulario .jugador__campos {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       column-gap: 1rem;
     }
 
-    .formulario .jugador__campos .campo--casilla {
+    .formulario .jugador__campos > .campo:not(.campo--casilla) {
+      grid-column: span 3;
+      grid-row: span 4;
+      display: grid;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      align-content: start;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla)[data-campo='club_procedencia'] {
+      grid-column: span 4;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla)[data-campo='equipo_letra'] {
+      grid-column: span 2;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla) > .campo__etiqueta {
+      grid-row: 1;
+      align-self: end;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla) > .campo__ayuda {
+      grid-row: 2;
+      margin: 0 0 0.375rem;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla) > :is(input, select, textarea) {
+      grid-row: 3;
+      align-self: start;
+    }
+
+    .formulario .jugador__campos > .campo:not(.campo--casilla) > .campo__error {
+      grid-row: 4;
+    }
+
+    .formulario .jugador__campos > .campo--casilla {
       grid-column: 1 / -1;
     }
+  }
+
+  /* Casilla de tutor legal: separada del resto y en su propio recuadro */
+  .formulario .jugador__campos > .campo--casilla {
+    margin-top: 0.25rem;
+    padding: 0.875rem 1rem;
+    background: var(--vn-arena);
+    border-radius: var(--vn-radio-control);
   }
 
   .formulario .campo select.campo--anio {
@@ -622,7 +738,15 @@ const config = {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1.5rem;
-    margin: 0 0 1rem;
+    margin: 1.25rem 0 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--vn-arena);
+  }
+
+  @media (max-width: 599px) {
+    .formulario .jugador__botones .boton {
+      flex: 1 1 100%;
+    }
   }
 
   .formulario .jugador__error {
@@ -632,7 +756,7 @@ const config = {
   }
 
   .formulario .jugador__ficha {
-    padding: 1rem 1.25rem 0.25rem;
+    padding: 1.25rem 1.5rem 0.5rem;
   }
 
   .formulario .jugador__ficha:focus {
@@ -645,12 +769,19 @@ const config = {
     font-weight: 600;
   }
 
+  /* Ficha de solo lectura: datos en dos columnas a partir de 600 px */
   .formulario .jugador__datos {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 0.25rem 1.5rem;
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.75rem;
     color: var(--vn-carbon);
+  }
+
+  @media (min-width: 600px) {
+    .formulario .jugador__datos {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 
   .formulario .jugador__datos div {
