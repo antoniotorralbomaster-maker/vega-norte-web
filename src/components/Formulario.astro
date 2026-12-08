@@ -1,53 +1,75 @@
 ---
 // Formulario genérico (bloques 17, 18 y 24). Se construye entero desde
-// datos/formularios.json: campos, consentimientos y variable del webhook.
+// datos/formularios.json: campos, bloque de jugadores, consentimientos,
+// primera capa de protección de datos y variable del webhook.
 //
-// - Valida en el navegador: obligatorios, correo, teléfono, rango del año,
-//   consentimiento y campo trampa vacío.
-// - Envía un POST con JSON a la URL de `webhook_env`:
-//   { formulario, fecha_envio, origen_pagina, datos: {...}, consentimientos: {...} }
-// - Sin URL configurada: modo demostración, no envía nada.
+// - Valida en el navegador: obligatorios, correo, teléfono, fechas y edades,
+//   consentimientos y campo trampa vacío. n8n lo vuelve a validar todo.
+// - Envía un POST con el JSON que espera n8n (cada campo indica su `destino`).
+// - Sin URL configurada: modo demostración, no envía nada y enseña el JSON.
 // - Sin JavaScript: el botón queda desactivado y se ofrece el correo del club.
-import { formulario, webhookDe, respuestas, type Campo } from '../lib/formularios';
+import CampoFormulario from './CampoFormulario.astro';
+import {
+  formulario,
+  webhookDe,
+  respuestas,
+  primeraCapa,
+  camposJugador,
+  categorias,
+  versionPolitica,
+  edadMinimaColaborador,
+  edadMinimaJugador,
+  maxJugadores,
+} from '../lib/formularios';
 import { club } from '../lib/datos';
 import { url } from '../lib/url';
 
 interface Props {
   id: string;
-  /** Texto de ayuda junto al consentimiento (viene del .md de la página) */
+  /** Texto de ayuda junto a los consentimientos (viene del .md de la página) */
   ayuda?: string;
+  /** Formulario dentro de un selector: empieza oculto hasta que se elige su opción */
+  oculto?: boolean;
 }
 
-const { id, ayuda } = Astro.props;
+const { id, ayuda, oculto = false } = Astro.props;
 const f = formulario(id);
 const webhook = webhookDe(f);
 const demo = !webhook;
 const pref = `f-${id}`;
-const campos = f.campos as Campo[];
-
-// Ayudas de los campos que piden datos de un menor (reglas de menores).
-const AYUDA_CAMPO: Record<string, string> = {
-  jugador_nombre: 'Solo el nombre, sin apellidos.',
-};
+const capa = primeraCapa(f);
+const J = f.jugadores;
 
 const ENLACE_PRIVACIDAD = 'política de privacidad';
-const partesConsentimiento = (texto: string) => {
+const partes = (texto: string) => {
   const i = texto.indexOf(ENLACE_PRIVACIDAD);
   return i === -1 ? [texto, '', ''] : [texto.slice(0, i), ENLACE_PRIVACIDAD, texto.slice(i + ENLACE_PRIVACIDAD.length)];
 };
+const config = {
+  fijos: f.fijos,
+  versionPolitica,
+  edadMinima: edadMinimaColaborador,
+  edadMinimaJugador,
+  maxJugadores,
+  minJugadores: J?.minimo ?? 0,
+  categorias,
+  ok: f.respuesta_ok,
+  paginaOk: f.pagina_ok ? url(f.pagina_ok) : undefined,
+  error: respuestas.error,
+  rechazo: respuestas.rechazo,
+  r404: f.respuesta_404,
+  r404Enlace: f.respuesta_404_enlace ? { texto: f.respuesta_404_enlace.texto, href: url(f.respuesta_404_enlace.ruta) } : undefined,
+  botonPrimero: J?.boton_primero,
+  botonOtro: J?.boton_otro,
+  botonConfirmar: J?.boton_confirmar,
+  botonGuardar: J?.boton_guardar,
+  enlaceTutor: f.enlace_tutor
+    ? { saludo: f.enlace_tutor.saludo, ayudaEmail: f.enlace_tutor.ayuda_email, caducado: f.enlace_tutor.caducado, noValido: f.enlace_tutor.no_valido }
+    : undefined,
+};
 ---
 
-<form
-  class="formulario"
-  id={pref}
-  method="post"
-  novalidate
-  aria-label={f.titulo}
-  data-formulario={id}
-  data-webhook={webhook}
-  data-respuesta-ok={respuestas.ok}
-  data-respuesta-error={respuestas.error}
->
+<form class="formulario" id={pref} method="post" novalidate aria-label={f.titulo} data-formulario={id} data-webhook={webhook} data-config={JSON.stringify(config)} hidden={oculto}>
   {
     demo && (
       <p class="formulario__demo texto-pequeno" data-demo>
@@ -56,63 +78,89 @@ const partesConsentimiento = (texto: string) => {
     )
   }
 
+  {
+    f.enlace_tutor && (
+      <>
+        <p class="formulario__saludo" data-saludo hidden />
+        <p class="formulario__aviso-enlace" role="status" data-aviso-enlace hidden />
+      </>
+    )
+  }
+
   <div class="formulario__resumen" tabindex="-1" hidden>
     <p class="formulario__resumen-titulo">Revisa estos campos:</p>
     <ul></ul>
   </div>
 
-  <p class="formulario__nota texto-pequeno">Los campos marcados con <span aria-hidden="true">*</span><span class="solo-lectores">asterisco</span> son obligatorios.</p>
+  <p class="formulario__nota texto-pequeno">
+    Los campos marcados con <span aria-hidden="true">*</span><span class="solo-lectores">asterisco</span> son obligatorios.
+  </p>
+
+  {f.campos.map((c) => <CampoFormulario campo={c} pref={pref} />)}
 
   {
-    campos.map((c) => {
-      const idCampo = `${pref}-${c.nombre}`;
-      const ayudaCampo = AYUDA_CAMPO[c.nombre];
-      const describe = [ayudaCampo && `${idCampo}-ayuda`, `${idCampo}-error`].filter(Boolean).join(' ');
-      const comunes = {
-        id: idCampo,
-        name: c.nombre,
-        required: c.obligatorio,
-        'aria-describedby': describe,
-        'data-etiqueta': c.etiqueta,
-      };
-      return (
-        <div class="campo" data-campo={c.nombre}>
-          <label class="campo__etiqueta" for={idCampo}>
-            {c.etiqueta}
-            {c.obligatorio && <span class="campo__obligatorio" aria-hidden="true"> *</span>}
-          </label>
-          {ayudaCampo && (
-            <p class="campo__ayuda texto-pequeno" id={`${idCampo}-ayuda`}>
-              {ayudaCampo}
-            </p>
-          )}
-          {c.tipo === 'textarea' ? (
-            <textarea {...comunes} rows="5" maxlength="2000" />
-          ) : c.tipo === 'seleccion' ? (
-            <select {...comunes}>
-              <option value="">Elige una opción</option>
-              {(c.opciones ?? []).map((o) => (
-                <option value={o}>{o}</option>
-              ))}
-            </select>
-          ) : c.tipo === 'numero' ? (
-            <input {...comunes} type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-min={c.min} data-max={c.max} />
-          ) : c.tipo === 'email' ? (
-            <input {...comunes} type="email" autocomplete="email" maxlength="120" />
-          ) : c.tipo === 'tel' ? (
-            <input {...comunes} type="tel" autocomplete="tel" maxlength="20" />
+    J && (
+      <section class="jugadores" aria-labelledby={`${pref}-jugadores-titulo`} data-jugadores>
+        <h3 class="jugadores__titulo formulario__seccion-titulo" id={`${pref}-jugadores-titulo`}>{J.titulo}</h3>
+        <p class="jugadores__intro">
+          {J.enlace ? (
+            <>
+              {J.intro.replace(new RegExp(`${J.enlace.texto}\\.?$`), '')}
+              <a href={url(J.enlace.ruta)}>{J.enlace.texto}</a>.
+            </>
           ) : (
-            <input
-              {...comunes}
-              type="text"
-              maxlength="100"
-              autocomplete={c.nombre.startsWith('jugador_') ? 'off' : c.nombre.includes('nombre') ? 'name' : 'off'}
-            />
+            J.intro
           )}
-          <p class="campo__error" id={`${idCampo}-error`} hidden />
-        </div>
-      );
-    })
+        </p>
+        <div class="jugadores__lista" data-lista />
+        <p class="jugadores__acciones">
+          <button type="button" class="formulario__enlace formulario__enlace--anadir" data-anadir disabled>
+            {J.boton_primero}
+          </button>
+        </p>
+        <p class="jugadores__maximo texto-pequeno" data-maximo hidden>
+          Has llegado al máximo de {maxJugadores} jugadores por solicitud. Si tienes más, envía otra solicitud con el mismo correo.
+        </p>
+        <p class="solo-lectores" role="status" aria-live="polite" data-aviso-jugadores />
+
+        <template data-plantilla>
+          <div class="jugador" data-jugador data-estado="editando">
+            {/* Datos editables: al pulsar «Añadir jugador» pasan a la ficha de solo lectura */}
+            <fieldset class="jugador__editor" data-editor>
+              <legend class="jugador__titulo">Jugador <span data-numero>1</span></legend>
+              <div class="jugador__campos">
+                {camposJugador.map((c) => (
+                  <CampoFormulario campo={c} pref={`${pref}-j__N__`} jugador />
+                ))}
+              </div>
+              <p class="jugador__botones">
+                <button type="button" class="boton boton--secundario" data-confirmar>{J.boton_confirmar}</button>
+                <button type="button" class="formulario__enlace" data-cancelar>
+                  Cancelar<span class="solo-lectores"> (jugador <span data-numero>1</span>)</span>
+                </button>
+              </p>
+            </fieldset>
+
+            {/* Ficha de solo lectura del jugador ya añadido */}
+            <div class="jugador__ficha" data-ficha hidden tabindex="-1">
+              <p class="jugador__titulo">Jugador <span data-numero>1</span></p>
+              <p class="jugador__nombre" data-ficha-nombre />
+              <dl class="jugador__datos texto-pequeno" data-ficha-datos />
+              <p class="jugador__enlaces">
+                <button type="button" class="formulario__enlace formulario__enlace--icono" data-editar>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
+                  Editar<span class="solo-lectores"> al jugador <span data-numero>1</span></span>
+                </button>
+                <button type="button" class="formulario__enlace formulario__enlace--icono" data-borrar>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v6M14 11v6" /></svg>
+                  Borrar<span class="solo-lectores"> al jugador <span data-numero>1</span></span>
+                </button>
+              </p>
+            </div>
+          </div>
+        </template>
+      </section>
+    )
   }
 
   {/* Campo trampa: invisible para las personas; si llega relleno, es un robot */}
@@ -123,19 +171,42 @@ const partesConsentimiento = (texto: string) => {
 
   {ayuda && <p class="formulario__ayuda">{ayuda}</p>}
 
+  <section class="capa" aria-labelledby={`${pref}-capa-titulo`}>
+    <h3 class="capa__titulo" id={`${pref}-capa-titulo`}>Protección de datos</h3>
+    <dl class="capa__lista texto-pequeno">
+      {
+        capa.map((x) => (
+          <div>
+            <dt>{x.titulo}</dt>
+            <dd>{x.texto}</dd>
+          </div>
+        ))
+      }
+      <div>
+        <dt>Más información</dt>
+        <dd>
+          En nuestra <a href={url('/legal/privacidad')} target="_blank" rel="noopener">política de privacidad<span class="solo-lectores"> (se abre en una pestaña nueva)</span></a>, versión {versionPolitica}.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
   {
     f.consentimientos.map((c) => {
       const idCampo = `${pref}-${c.nombre}`;
-      const [antes, enlace, despues] = partesConsentimiento(c.texto);
+      const [antes, enlace, despues] = partes(c.texto);
       return (
-        <div class="campo campo--casilla" data-campo={c.nombre}>
+        <div class="campo campo--casilla" data-campo={c.nombre} data-solo-con-jugadores={c.solo_con_jugadores ? '' : undefined} hidden={c.solo_con_jugadores}>
           <input
             id={idCampo}
             name={c.nombre}
             type="checkbox"
             required={c.obligatorio}
             data-consentimiento
-            data-etiqueta="Consentimiento"
+            data-destino={c.destino}
+            data-etiqueta={c.solo_con_jugadores ? 'Declaración de padre, madre o tutor' : c.obligatorio ? 'Política de privacidad' : 'Comunicaciones del club'}
+            data-error={`${idCampo}-error`}
+            data-tipo="casilla"
             aria-describedby={`${idCampo}-error`}
           />
           <label for={idCampo}>
@@ -183,7 +254,7 @@ const partesConsentimiento = (texto: string) => {
   iniciarFormularios();
 </script>
 
-<style>
+<style is:global>
   .formulario {
     max-width: 40rem;
     margin-block: 1rem 2rem;
@@ -196,6 +267,28 @@ const partesConsentimiento = (texto: string) => {
     background: var(--vn-arena);
     color: var(--vn-carbon);
   }
+
+  .formulario__saludo {
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.25rem;
+    border-left: 6px solid var(--vn-granate);
+    background: var(--vn-arena);
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .formulario__aviso-enlace {
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--vn-rojo);
+    background: var(--vn-arena);
+  }
+
+  .formulario__saludo[hidden],
+  .formulario__aviso-enlace[hidden] {
+    display: none;
+  }
+
 
   .formulario__nota {
     color: var(--vn-gris);
@@ -218,28 +311,60 @@ const partesConsentimiento = (texto: string) => {
     margin: 0;
   }
 
-  .campo {
-    margin-bottom: 1.25rem;
+  .formulario[hidden] {
+    display: none;
   }
 
-  .campo__etiqueta {
+  .formulario .campo {
+    margin: 0 0 1.25rem;
+  }
+
+  .formulario__seccion {
+    margin: 2rem 0 1rem;
+    padding-top: 1.5rem;
+    border-top: 4px solid var(--vn-arena);
+  }
+
+  .formulario__nota + .formulario__seccion {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .formulario .formulario__seccion-titulo {
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario__seccion-texto {
+    margin: 0;
+  }
+
+  .formulario__enlace--anadir {
+    font-size: 18px;
+  }
+
+  .formulario .campo[hidden] {
+    display: none;
+  }
+
+  .formulario .campo__etiqueta {
     display: block;
     font-weight: 600;
     margin-bottom: 0.375rem;
   }
 
-  .campo__obligatorio {
+  .formulario .campo__obligatorio {
     color: var(--vn-rojo);
   }
 
-  .campo__ayuda {
+  .formulario .campo__ayuda {
     margin: -0.125rem 0 0.375rem;
     color: var(--vn-gris);
   }
 
-  .campo input:not([type='checkbox']),
-  .campo select,
-  .campo textarea {
+  .formulario .campo input:not([type='checkbox'], [type='radio']),
+  .formulario .campo select,
+  .formulario .campo textarea {
     display: block;
     width: 100%;
     font: var(--vn-texto);
@@ -250,25 +375,38 @@ const partesConsentimiento = (texto: string) => {
     border-radius: 4px;
   }
 
-  .campo input[inputmode='numeric'] {
-    max-width: 10rem;
+  .formulario .campo input[type='date'] {
+    max-width: 14rem;
   }
 
-  .campo textarea {
+  /* Campo fijo (correo del tutor que llega por el enlace del correo): sombreado y sin cursor de edición */
+  .formulario .campo input[readonly]:not([type='checkbox'], [type='radio']) {
+    background: var(--vn-arena);
+    border-color: var(--vn-arena);
+    color: var(--vn-carbon);
+    cursor: not-allowed;
+  }
+
+  .formulario .campo input.campo--corto {
+    max-width: 6rem;
+    text-transform: uppercase;
+  }
+
+  .formulario .campo textarea {
     resize: vertical;
   }
 
-  .campo :is(input, select, textarea):focus-visible {
+  .formulario .campo :is(input, select, textarea):focus-visible {
     outline: 3px solid var(--vn-carbon);
     outline-offset: 1px;
     border-color: var(--vn-carbon);
   }
 
-  .campo :is(input, select, textarea)[aria-invalid='true'] {
+  .formulario .campo :is(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--vn-rojo);
   }
 
-  .campo__error {
+  .formulario .campo__error {
     margin: 0.375rem 0 0;
     color: var(--vn-rojo);
     font-weight: 600;
@@ -276,22 +414,250 @@ const partesConsentimiento = (texto: string) => {
     line-height: 24px;
   }
 
-  .campo--casilla {
+  .formulario .campo--sino {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .formulario .campo--sino legend {
+    padding: 0;
+  }
+
+  .formulario .campo__opciones {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .formulario .campo__opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+  }
+
+  .formulario .campo__opcion input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--vn-granate);
+  }
+
+  .formulario .campo--casilla {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0.25rem 0.75rem;
     align-items: start;
   }
 
-  .campo--casilla input {
+  .formulario .campo--casilla input {
     width: 22px;
     height: 22px;
     margin: 3px 0 0;
     accent-color: var(--vn-granate);
   }
 
-  .campo--casilla .campo__error {
+  .formulario .campo--casilla .campo__error {
     grid-column: 2;
+  }
+
+  /* Bloque de jugadores */
+  .formulario .jugadores {
+    margin: 2rem 0 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 4px solid var(--vn-arena);
+  }
+
+  .formulario .jugadores__titulo,
+  .formulario .capa__titulo {
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario .jugador {
+    margin: 0 0 1.25rem;
+    border: 2px solid var(--vn-arena);
+    border-left: 6px solid var(--vn-granate);
+    border-radius: 4px;
+  }
+
+  .formulario .jugador__editor {
+    margin: 0;
+    padding: 1.25rem 1.25rem 0.25rem;
+    border: 0;
+    min-width: 0;
+  }
+
+  .formulario .jugador__editor[hidden],
+  .formulario .jugador__ficha[hidden] {
+    display: none;
+  }
+
+  .formulario .jugador__titulo {
+    margin: 0;
+    padding: 0;
+    font-family: var(--vn-fuente-titulo);
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 24px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--vn-granate);
+  }
+
+  .formulario .jugador__editor .jugador__titulo {
+    margin-bottom: 1rem;
+  }
+
+  @media (min-width: 600px) {
+    .formulario .jugador__campos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1rem;
+    }
+
+    .formulario .jugador__campos .campo--casilla {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .formulario .campo select.campo--anio {
+    max-width: 12rem;
+  }
+
+  .formulario .jugador__botones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin: 0 0 1rem;
+  }
+
+  .formulario .jugador__error {
+    margin: 0 0 1rem;
+    color: var(--vn-rojo);
+    font-weight: 600;
+  }
+
+  .formulario .jugador__ficha {
+    padding: 1rem 1.25rem 0.25rem;
+  }
+
+  .formulario .jugador__ficha:focus {
+    outline: 3px solid var(--vn-carbon);
+    outline-offset: 2px;
+  }
+
+  .formulario .jugador__nombre {
+    margin: 0.25rem 0;
+    font-weight: 600;
+  }
+
+  .formulario .jugador__datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0 0 0.5rem;
+    color: var(--vn-carbon);
+  }
+
+  .formulario .jugador__datos div {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  .formulario .jugador__datos dt {
+    font-weight: 600;
+  }
+
+  .formulario .jugador__datos dt::after {
+    content: ':';
+  }
+
+  .formulario .jugador__datos dd {
+    margin: 0;
+  }
+
+  .formulario .jugador__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario__enlace[hidden] {
+    display: none;
+  }
+
+  .formulario__enlace--icono {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .formulario__enlace--icono svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .formulario__enlace {
+    font: var(--vn-texto);
+    font-weight: 600;
+    color: var(--vn-granate);
+    background: none;
+    border: 0;
+    padding: 0.25rem 0;
+    min-height: 44px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .formulario .jugadores__acciones {
+    margin: 0 0 0.5rem;
+  }
+
+  .formulario .jugadores__maximo {
+    color: var(--vn-gris);
+  }
+
+  /* Primera capa de protección de datos (WEB-02) */
+  .formulario .capa {
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    background: var(--vn-arena);
+    border-radius: 4px;
+  }
+
+  .formulario .capa__titulo {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .formulario .capa__lista {
+    margin: 0;
+  }
+
+  .formulario .capa__lista div {
+    display: grid;
+    gap: 0 1rem;
+    margin-bottom: 0.375rem;
+  }
+
+  @media (min-width: 600px) {
+    .formulario .capa__lista div {
+      grid-template-columns: 9rem 1fr;
+    }
+  }
+
+  .formulario .capa__lista dt {
+    font-weight: 600;
+  }
+
+  .formulario .capa__lista dd {
+    margin: 0;
   }
 
   .formulario__ayuda {
@@ -316,7 +682,7 @@ const partesConsentimiento = (texto: string) => {
     margin: 1.5rem 0 1rem;
   }
 
-  .boton:disabled {
+  .formulario .boton:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
@@ -330,7 +696,16 @@ const partesConsentimiento = (texto: string) => {
     border-radius: 4px;
     border-left: 6px solid var(--vn-granate);
     background: var(--vn-arena);
+  }
+
+  .formulario__respuesta p {
+    margin: 0 0 0.5rem;
     font-weight: 600;
+  }
+
+  .formulario__respuesta p:last-child,
+  .formulario__respuesta ul {
+    margin-bottom: 0;
   }
 
   .formulario__respuesta[data-estado='error'] {

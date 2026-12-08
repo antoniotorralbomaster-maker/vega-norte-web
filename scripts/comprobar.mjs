@@ -49,6 +49,11 @@ const RUTAS_MVP = [
   '/equipos',
   '/ven-a-jugar/familias',
   '/ven-a-jugar/jugadores',
+  '/ven-a-jugar/pide-informacion',
+  '/ven-a-jugar/completar-jugadores',
+  '/ven-a-jugar/gracias',
+  '/ven-a-jugar/gracias-jugador',
+  '/ven-a-jugar/gracias-completar',
   '/ven-a-jugar/cuotas',
   '/ven-a-jugar/preguntas-frecuentes',
   '/cuerpo-tecnico/unete',
@@ -169,20 +174,59 @@ for (const p of paginasHtml) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Datos de menores en los formularios: solo nombre de pila y año de nacimiento
+// 6. Datos de menores y consentimientos en los formularios (requisitos WEB-03..24)
 // ---------------------------------------------------------------------------
-const { formularios } = JSON.parse(readFileSync(join(RAIZ, 'datos/formularios.json'), 'utf8'));
-const CAMPOS_MENOR = new Set(['jugador_nombre', 'jugador_nacimiento']);
-for (const f of formularios) {
-  for (const c of f.campos) {
-    if (c.nombre.startsWith('jugador_') && !CAMPOS_MENOR.has(c.nombre))
-      error('menores', `formulario ${f.id}: el campo ${c.nombre} pide un dato del menor no permitido`);
-    if (/apellido/i.test(c.etiqueta) && c.nombre.startsWith('jugador_'))
-      error('menores', `formulario ${f.id}: el campo ${c.nombre} pide apellidos del menor`);
-  }
-  if (f.consentimientos?.some((c) => c.obligatorio === false && /privacidad/.test(c.nombre)))
-    error('menores', `formulario ${f.id}: el consentimiento de privacidad debe ser obligatorio`);
+const specForm = JSON.parse(readFileSync(join(RAIZ, 'datos/formularios.json'), 'utf8'));
+const { formularios } = specForm;
+// WEB-10: del jugador solo estos datos; nunca DNI, fotos ni salud.
+const CAMPOS_JUGADOR = new Set(['nombre', 'apellidos', 'anio_nacimiento', 'categoria', 'club_procedencia', 'equipo_letra', 'division', 'demarcacion', 'tutor_legal']);
+for (const c of specForm.campos_jugador) {
+  if (!CAMPOS_JUGADOR.has(c.nombre)) error('menores', `campos_jugador: ${c.nombre} no está entre los datos permitidos del jugador (WEB-10)`);
 }
+const tutorJugador = specForm.campos_jugador.find((c) => c.destino === 'declaraTutorLegal');
+const PROHIBIDOS = /dni|nie|pasaporte|foto|imagen|salud|alergi|lesion|medic/i;
+// Campos de cada formulario con las inclusiones de campos_jugador expandidas, como hace src/lib/formularios.ts
+const camposDe = (f) =>
+  f.campos.flatMap((c) =>
+    c.incluir ? specForm.campos_jugador.filter((j) => !j.solo_tutor).map((j) => ({ ...j, destino: c.prefijo + j.destino, regla_anio: j.tipo === 'anio' ? c.regla_anio : j.regla_anio, obligatorio: j.tipo === 'anio' && c.regla_anio ? true : j.obligatorio })) : [c],
+  );
+for (const f of formularios) {
+  const campos = camposDe(f);
+  for (const c of [...campos, ...(f.jugadores ? specForm.campos_jugador : [])]) {
+    if (c.tipo === 'seccion') continue;
+    if (PROHIBIDOS.test(c.nombre) || PROHIBIDOS.test(c.etiqueta)) error('menores', `formulario ${f.id}: el campo ${c.nombre} pide un dato no permitido`);
+    if (!c.destino) error('formularios', `formulario ${f.id}: el campo ${c.nombre} no tiene destino en el contrato de n8n`);
+  }
+  const cons = f.consentimientos ?? [];
+  const priv = cons.find((c) => c.nombre === 'acepta_privacidad');
+  if (!priv || !priv.obligatorio) error('menores', `formulario ${f.id}: el consentimiento de privacidad debe existir y ser obligatorio (WEB-03)`);
+  const com = cons.find((c) => c.nombre === 'consentimiento_comercial');
+  if (com && com.obligatorio) error('menores', `formulario ${f.id}: la casilla de comunicaciones debe ser opcional (WEB-04/05)`);
+  if (priv && /informaci[oó]n|novedades|comunicaciones/i.test(priv.texto)) error('menores', `formulario ${f.id}: la casilla de privacidad no puede agrupar comunicaciones comerciales (WEB-06)`);
+  if (f.jugadores && (!tutorJugador || !tutorJugador.obligatorio || tutorJugador.tipo !== 'casilla'))
+    error('menores', `formulario ${f.id}: cada jugador debe llevar la casilla obligatoria de tutor legal (WEB-12)`);
+  // Formulario del propio jugador: 14 a 17 años, declaración de edad y sin comunicaciones comerciales
+  if (f.campos.some((c) => c.incluir)) {
+    const decl = campos.find((c) => c.destino === 'declaraMayor14');
+    if (!decl || !decl.obligatorio) error('menores', `formulario ${f.id}: falta la casilla obligatoria «tengo 14 años o más»`);
+    if (!campos.some((c) => c.tipo === 'anio' && c.regla_anio === 'jugador_menor' && c.obligatorio)) error('menores', `formulario ${f.id}: el año de nacimiento del jugador debe ser obligatorio y comprobar la edad de 14 a 17 años`);
+    const inc = f.campos.find((c) => c.incluir);
+    if (!inc.categorias || inc.categorias.some((x) => !['Cadete', 'Juvenil'].includes(x))) error('formularios', `formulario ${f.id}: un jugador de 14 a 17 años solo puede elegir Cadete o Juvenil`);
+    if (com || f.fijos?.consentimientoComercial !== false) error('menores', `formulario ${f.id}: el formulario del jugador no puede pedir comunicaciones comerciales (LSSI art. 21: el correo es del tutor)`);
+    if (campos.some((c) => c.destino?.startsWith('jugadores.0.') && /email|tel/.test(c.tipo))) error('menores', `formulario ${f.id}: no se piden correo ni teléfono del menor (minimización)`);
+    if (campos.some((c) => c.destino === 'declaraTutorLegal')) error('menores', `formulario ${f.id}: el menor no puede declarar en nombre del tutor`);
+  }
+}
+for (const f of formularios)
+  if (f.pagina_ok && !existsSync(htmlDeRuta(f.pagina_ok))) error('formularios', `formulario ${f.id}: la página de agradecimiento ${f.pagina_ok} no existe`);
+// Los campos opcionales no llevan «(opcional)»: los obligatorios se marcan con asterisco.
+for (const c of [...specForm.campos_jugador, ...formularios.flatMap((f) => [...f.campos, ...(f.consentimientos ?? [])])])
+  if (/\(opcional\)/i.test(c.etiqueta ?? c.texto ?? '')) error('formularios', `campo ${c.nombre}: quita «(opcional)» de la etiqueta`);
+if (specForm.edad_minima_jugador !== 14) error('menores', 'edad_minima_jugador debe ser 14 (LOPDGDD art. 7)');
+// WEB-07 / B3: la versión que envía la web es la publicada en la política.
+const politica = readFileSync(join(RAIZ, 'contenido/paginas/legal/privacidad.md'), 'utf8');
+if (!new RegExp(`Versión ${specForm.version_politica.replace('.', '\\.')}\\b`).test(politica))
+  error('formularios', `la política de privacidad no muestra la «Versión ${specForm.version_politica}» que envían los formularios`);
 for (const p of paginasHtml) {
   const html = readFileSync(p, 'utf8');
   for (const [input] of html.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g))

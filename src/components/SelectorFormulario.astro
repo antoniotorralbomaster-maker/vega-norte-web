@@ -1,0 +1,138 @@
+---
+// Página con varias opciones de formulario (p. ej. «Pide información»: tutor o jugador de 14 años o más).
+// La persona elige una opción y solo se muestra ese formulario; el otro queda oculto y no se envía.
+// Opciones y textos en datos/formularios.json › selectores.
+import Formulario from './Formulario.astro';
+import { selector } from '../lib/formularios';
+import { club } from '../lib/datos';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const s = selector(id);
+const pref = `sel-${id}`;
+---
+
+<div class="selector" data-selector={id}>
+  <fieldset class="selector__grupo">
+    <legend class="selector__pregunta">{s.pregunta}</legend>
+    <div class="selector__opciones">
+      {
+        s.opciones.map((o) => (
+          <label class="selector__opcion">
+            <input type="radio" name={pref} value={o.formulario} aria-controls={`f-${o.formulario}`} disabled />
+            <span class="selector__texto">
+              <span class="selector__etiqueta">{o.etiqueta}</span>
+              <span class="selector__descripcion">{o.descripcion}</span>
+            </span>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  <noscript>
+    <p class="selector__aviso">
+      Para enviar estos formularios necesitas activar JavaScript. También puedes escribirnos a{' '}
+      <a href={`mailto:${club.contacto.emails.general}`}>{club.contacto.emails.general}</a>.
+    </p>
+  </noscript>
+  {s.opciones.map((o) => <Formulario id={o.formulario} oculto />)}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-selector]').forEach((sel) => {
+    const radios = [...sel.querySelectorAll<HTMLInputElement>('.selector__grupo input[type="radio"]')];
+    const mostrar = () => {
+      for (const r of radios) {
+        const form = document.getElementById(`f-${r.value}`);
+        if (form) form.hidden = !r.checked;
+      }
+    };
+    radios.forEach((r) => {
+      r.disabled = false;
+      r.addEventListener('change', mostrar);
+    });
+    mostrar();
+  });
+</script>
+
+<style>
+  .selector {
+    max-width: 40rem;
+  }
+
+  .selector__grupo {
+    border: 0;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    min-width: 0;
+  }
+
+  .selector__pregunta {
+    padding: 0;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+
+  .selector__opciones {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 600px) {
+    .selector__opciones {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .selector__opcion {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--vn-arena);
+    border-left: 6px solid var(--vn-granate);
+    border-radius: 4px;
+    background: var(--vn-blanco);
+    cursor: pointer;
+  }
+
+  .selector__opcion:has(input:checked) {
+    border-color: var(--vn-granate);
+    background: var(--vn-arena);
+  }
+
+  .selector__opcion:has(input:focus-visible) {
+    outline: 3px solid var(--vn-carbon);
+    outline-offset: 2px;
+  }
+
+  .selector__opcion input {
+    width: 22px;
+    height: 22px;
+    margin: 3px 0 0;
+    accent-color: var(--vn-granate);
+  }
+
+  .selector__texto {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .selector__etiqueta {
+    font-weight: 600;
+    color: var(--vn-granate);
+  }
+
+  .selector__descripcion {
+    font: var(--vn-texto-pequeno);
+    color: var(--vn-carbon);
+  }
+
+  .selector__aviso {
+    font-weight: 600;
+  }
+</style>

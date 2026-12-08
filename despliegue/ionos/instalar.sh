@@ -49,10 +49,10 @@ RED_TRAEFIK=$red
 CERT_RESOLVER=$resolver
 CLAVE_DESPLIEGUE=/root/.ssh/vega_norte_deploy
 
-# URLs de los webhooks de n8n. Vacías = modo demostración (no se envía nada).
-# Ejemplo: PUBLIC_WEBHOOK_CONTACTO=https://$dominio/webhook/contacto
+# URLs de los webhooks de n8n. Vacías = la de producción del flujo _google en
+# este dominio (ver actualizar.sh). «demo» = modo demostración (no se envía nada).
+# Ejemplo: PUBLIC_WEBHOOK_CONTACTO=https://$dominio/webhook/vn-contacto-web-google
 PUBLIC_WEBHOOK_FAMILIAS=
-PUBLIC_WEBHOOK_JUGADORES=
 PUBLIC_WEBHOOK_ENTRENADORES=
 PUBLIC_WEBHOOK_CONTACTO=
 CONF

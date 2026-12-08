@@ -17,6 +17,7 @@ import BotonDocumento from '../components/BotonDocumento.astro';
 import Ilustracion from '../components/Ilustracion.astro';
 import Escudo from '../components/Escudo.astro';
 import Formulario from '../components/Formulario.astro';
+import SelectorFormulario from '../components/SelectorFormulario.astro';
 import { interpretar } from '../lib/contenido';
 
 const PROPIAS = new Set(['/', '/noticias']);
@@ -86,6 +87,8 @@ const conEscudo = pagina.data.slug === '/club/quienes-somos';
             );
           case 'formulario':
             return <Formulario id={t.id} ayuda={t.ayuda} />;
+          case 'selector':
+            return <SelectorFormulario id={t.id} />;
         }
       })
     }

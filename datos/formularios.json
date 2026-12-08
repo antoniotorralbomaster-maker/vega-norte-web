@@ -1,77 +1,208 @@
 {
-  "_nota": "Especificación de los formularios. En esta primera fase solo se muestran y validan en el navegador; el envío real se conectará después a n8n mediante las variables de entorno indicadas en 'webhook_env'. Si la variable no existe, el formulario muestra un aviso de 'modo demostración' y no envía nada.",
+  "_nota": "Especificación de los formularios y de su contrato con n8n. Cada campo lleva en 'destino' la ruta del dato en el JSON que espera el webhook (ver el documento «Webhooks n8n _google · AD Vega Norte»); una ruta con número («jugadores.0.nombre») crea una lista. Los campos opcionales no llevan «(opcional)» en la etiqueta: los obligatorios se marcan con asterisco. Un campo de tipo 'seccion' es solo un subtítulo con texto. Una entrada 'incluir' inserta los campos de 'campos_jugador' con un prefijo en el destino. Si la variable de 'webhook_env' está vacía, el formulario funciona en modo demostración: valida y muestra el JSON, pero no envía nada. n8n vuelve a validarlo todo en el servidor.",
+  "version_politica": "1.0",
+  "_version_politica": "Debe coincidir con la versión publicada en contenido/paginas/legal/privacidad.md y existir en BD_Potenciales › Parametros.VersionPolitica.",
+  "edad_minima_colaborador": 16,
+  "_edad_minima_colaborador": "Copia de Parametros.EdadMinimaColaborador. n8n la vuelve a comprobar en servidor.",
+  "edad_minima_jugador": 14,
+  "_edad_minima_jugador": "Edad desde la que un jugador puede pedir información él mismo (LOPDGDD art. 7). Formulario «jugadores»: de 14 a 17 años. n8n la vuelve a comprobar.",
+  "max_jugadores": 6,
+  "listas": {
+    "_nota": "Copia de las listas de BD_Potenciales › Parametros. n8n las compara sin acentos ni mayúsculas.",
+    "division": ["Superliga", "División Honor", "Autonómica", "Preferente", "Primera", "Segunda"],
+    "demarcacion": ["Portero", "Central", "Lateral", "Mediocentro defensivo", "Mediocentro ofensivo", "Extremo", "Delantero", "Otros"]
+  },
+  "campos_jugador": [
+    { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "nombre" },
+    { "nombre": "apellidos", "etiqueta": "Apellidos", "tipo": "texto", "obligatorio": false, "max": 80, "destino": "apellidos" },
+    { "nombre": "anio_nacimiento", "etiqueta": "Año de nacimiento", "tipo": "anio", "obligatorio": true, "edad_maxima": 19, "destino": "anioNacimiento" },
+    { "nombre": "categoria", "etiqueta": "Categoría", "tipo": "seleccion", "opciones_desde": "categorias", "obligatorio": false, "destino": "categoria", "ayuda": "La proponemos según el año de nacimiento. Puedes cambiarla." },
+    { "nombre": "club_procedencia", "etiqueta": "Club en el que juega", "tipo": "texto", "obligatorio": false, "max": 60, "destino": "clubProcedencia" },
+    { "nombre": "equipo_letra", "etiqueta": "Sección o letra del equipo", "tipo": "letra", "obligatorio": false, "max": 3, "destino": "equipoLetra", "ayuda": "Por ejemplo, B si juega en el Alevín B." },
+    { "nombre": "division", "etiqueta": "División", "tipo": "seleccion", "opciones_desde": "division", "obligatorio": false, "destino": "division" },
+    { "nombre": "demarcacion", "etiqueta": "Posición", "tipo": "seleccion", "opciones_desde": "demarcacion", "obligatorio": false, "destino": "demarcacion" },
+    { "nombre": "tutor_legal", "etiqueta": "Soy el padre, la madre o el tutor legal de este jugador y estoy autorizado para facilitar sus datos", "tipo": "casilla", "obligatorio": true, "solo_tutor": true, "destino": "declaraTutorLegal" }
+  ],
   "formularios": [
     {
       "id": "familias",
-      "titulo": "Quiero información o una prueba para mi hijo o hija",
+      "titulo": "Soy padre, madre o tutor de un jugador",
       "publico": "Padres, madres y tutores de jugadores de cualquier edad",
       "webhook_env": "PUBLIC_WEBHOOK_FAMILIAS",
+      "fijos": { "accion": "alta", "formulario": "familias" },
       "campos": [
-        { "nombre": "tutor_nombre", "etiqueta": "Nombre y apellidos del padre, madre o tutor", "tipo": "texto", "obligatorio": true },
-        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true },
-        { "nombre": "telefono", "etiqueta": "Teléfono (opcional)", "tipo": "tel", "obligatorio": false },
-        { "nombre": "jugador_nombre", "etiqueta": "Nombre de pila del niño o niña", "tipo": "texto", "obligatorio": true },
-        { "nombre": "jugador_nacimiento", "etiqueta": "Año de nacimiento", "tipo": "numero", "min": 2008, "max": 2020, "obligatorio": true },
-        { "nombre": "club_actual", "etiqueta": "Club actual (si juega en alguno)", "tipo": "texto", "obligatorio": false },
-        { "nombre": "mensaje", "etiqueta": "¿Quieres contarnos algo más?", "tipo": "textarea", "obligatorio": false }
+        { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre", "autocompletar": "given-name" },
+        { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1", "autocompletar": "family-name" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
+        { "nombre": "telefono", "etiqueta": "Teléfono", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
       ],
+      "jugadores": {
+        "minimo": 0,
+        "titulo": "Datos de los jugadores",
+        "intro": "Para pedir información basta con tus datos. Puedes añadir ahora los datos de tus hijos o hacerlo más adelante, en cualquier momento, desde el enlace que te enviaremos por correo o desde la página Completar datos de jugadores.",
+        "enlace": { "texto": "Completar datos de jugadores", "ruta": "/ven-a-jugar/completar-jugadores" },
+        "boton_primero": "+ Añadir jugador",
+        "boton_otro": "+ Añadir otro jugador",
+        "boton_confirmar": "Añadir jugador",
+        "boton_guardar": "Guardar cambios"
+      },
+      "primera_capa": "familias",
       "consentimientos": [
-        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad y soy el padre, madre o tutor legal del menor", "obligatorio": true }
-      ]
+        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" },
+        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club", "obligatorio": false, "destino": "consentimientoComercial" }
+      ],
+      "respuesta_ok": "Gracias por confiar en AD Vega Norte. Nos pondremos en contacto contigo.",
+      "pagina_ok": "/ven-a-jugar/gracias"
     },
     {
       "id": "jugadores",
-      "titulo": "Quiero hacer una prueba",
-      "publico": "Jugadores de 14 años o más",
-      "webhook_env": "PUBLIC_WEBHOOK_JUGADORES",
+      "titulo": "Soy jugador y tengo 14 años o más",
+      "publico": "Jugadores de 14 a 17 años",
+      "webhook_env": "PUBLIC_WEBHOOK_FAMILIAS",
+      "fijos": { "accion": "alta", "formulario": "jugadores", "consentimientoComercial": false },
       "campos": [
-        { "nombre": "jugador_nombre", "etiqueta": "Nombre de pila del jugador", "tipo": "texto", "obligatorio": true },
-        { "nombre": "jugador_nacimiento", "etiqueta": "Año de nacimiento", "tipo": "numero", "min": 2008, "max": 2012, "obligatorio": true },
-        { "nombre": "posicion", "etiqueta": "Posición", "tipo": "seleccion", "opciones": ["Portero", "Defensa", "Centrocampista", "Delantero"], "obligatorio": true },
-        { "nombre": "club_actual", "etiqueta": "Club actual", "tipo": "texto", "obligatorio": false },
-        { "nombre": "tutor_nombre", "etiqueta": "Nombre y apellidos del padre, madre o tutor", "tipo": "texto", "obligatorio": true },
-        { "nombre": "email", "etiqueta": "Correo del padre, madre o tutor", "tipo": "email", "obligatorio": true },
-        { "nombre": "telefono", "etiqueta": "Teléfono (opcional)", "tipo": "tel", "obligatorio": false },
-        { "nombre": "mensaje", "etiqueta": "¿Quieres contarnos algo más?", "tipo": "textarea", "obligatorio": false }
+        { "tipo": "seccion", "nombre": "seccion_jugador", "etiqueta": "Tus datos" },
+        { "incluir": "campos_jugador", "prefijo": "jugadores.0.", "regla_anio": "jugador_menor", "categorias": ["Cadete", "Juvenil"] },
+        { "nombre": "declara_mayor14", "etiqueta": "Declaro que tengo 14 años o más", "tipo": "casilla", "obligatorio": true, "destino": "declaraMayor14" },
+        { "tipo": "seccion", "nombre": "seccion_tutor", "etiqueta": "Tu padre, madre o tutor", "texto": "Le informaremos por correo electrónico de que has pedido información al club. Para incorporarte al club siempre necesitaremos su autorización." },
+        { "nombre": "nombre", "etiqueta": "Nombre de tu padre, madre o tutor", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre" },
+        { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido1" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "email", "etiqueta": "Correo electrónico de tu padre, madre o tutor", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
+        { "nombre": "telefono", "etiqueta": "Teléfono de tu padre, madre o tutor", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" }
       ],
+      "primera_capa": "jugadores",
       "consentimientos": [
-        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad y el padre, madre o tutor legal autoriza el envío de estos datos", "obligatorio": true },
-        { "nombre": "declara_14_o_mas", "texto": "Declaro que tengo 14 años o más", "obligatorio": true }
-      ]
+        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" }
+      ],
+      "respuesta_ok": "Gracias por confiar en AD Vega Norte. Informaremos a tu padre, madre o tutor y nos pondremos en contacto con él o con ella.",
+      "pagina_ok": "/ven-a-jugar/gracias-jugador"
+    },
+    {
+      "id": "completar-jugadores",
+      "titulo": "Completar los datos de mis hijos",
+      "publico": "Padres, madres y tutores que ya nos han pedido información",
+      "webhook_env": "PUBLIC_WEBHOOK_FAMILIAS",
+      "fijos": { "accion": "actualizarJugadores" },
+      "campos": [
+        { "nombre": "email", "etiqueta": "Correo electrónico con el que nos pediste información", "tipo": "email", "obligatorio": true, "destino": "contacto.email" }
+      ],
+      "jugadores": {
+        "minimo": 1,
+        "titulo": "Jugadores",
+        "intro": "Añade uno o varios jugadores. Si alguno ya estaba registrado con el mismo nombre, apellidos y año de nacimiento, actualizamos sus datos.",
+        "boton_primero": "+ Añadir jugador",
+        "boton_otro": "+ Añadir otro jugador",
+        "boton_confirmar": "Añadir jugador",
+        "boton_guardar": "Guardar cambios"
+      },
+      "primera_capa": "familias",
+      "consentimientos": [
+        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" }
+      ],
+      "respuesta_ok": "Gracias. Hemos añadido los datos a tu solicitud y te hemos escrito para confirmarlo.",
+      "respuesta_404": "No encontramos ninguna solicitud con ese correo. Revisa que sea el mismo con el que nos escribiste o pide información primero.",
+      "respuesta_404_enlace": { "texto": "Pedir información", "ruta": "/ven-a-jugar/pide-informacion" },
+      "enlace_tutor": {
+        "_nota": "Enlace personal del correo de agradecimiento (n8n): #id, nombre, email, caduca y firma. Con él, la página saluda al tutor, fija su correo y oculta «Cómo funciona»; la firma la comprueba n8n.",
+        "saludo": "Hola, {nombre}. Gracias por pedirnos información. Añade aquí a tus hijos: con sus datos podremos orientarte sobre la categoría y el equipo que mejor les encajan.",
+        "ayuda_email": "Es el correo con el que nos pediste información. Lo hemos rellenado por ti y no se puede cambiar.",
+        "caducado": "El enlace del correo ha caducado. Escribe el correo con el que nos pediste información y añade a tus hijos.",
+        "no_valido": "No hemos podido usar el enlace del correo. Escribe el correo con el que nos pediste información y vuelve a enviar el formulario."
+      },
+      "pagina_ok": "/ven-a-jugar/gracias-completar"
     },
     {
       "id": "entrenadores",
       "titulo": "Quiero unirme al cuerpo técnico",
       "publico": "Entrenadores y colaboradores",
       "webhook_env": "PUBLIC_WEBHOOK_ENTRENADORES",
+      "fijos": { "accion": "alta", "formulario": "entrenadores" },
       "campos": [
-        { "nombre": "nombre", "etiqueta": "Nombre y apellidos", "tipo": "texto", "obligatorio": true },
-        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true },
-        { "nombre": "telefono", "etiqueta": "Teléfono (opcional)", "tipo": "tel", "obligatorio": false },
-        { "nombre": "titulacion", "etiqueta": "Titulación", "tipo": "seleccion", "opciones": ["Sin titulación todavía", "Monitor o nivel 1", "Nivel 2", "Nivel 3 o UEFA", "Otra"], "obligatorio": true },
-        { "nombre": "experiencia", "etiqueta": "Experiencia y categorías que has entrenado", "tipo": "textarea", "obligatorio": false },
-        { "nombre": "categoria_interes", "etiqueta": "Categoría que te interesa", "tipo": "seleccion", "opciones": ["Prebenjamín", "Benjamín", "Alevín", "Infantil", "Cadete", "Juvenil", "Porteros", "Me da igual"], "obligatorio": false }
+        { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre", "autocompletar": "given-name" },
+        { "nombre": "apellido1", "etiqueta": "Primer apellido", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.apellido1", "autocompletar": "family-name" },
+        { "nombre": "apellido2", "etiqueta": "Segundo apellido", "tipo": "texto", "obligatorio": false, "max": 50, "destino": "contacto.apellido2" },
+        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
+        { "nombre": "telefono", "etiqueta": "Teléfono", "tipo": "tel", "obligatorio": false, "destino": "contacto.telefono" },
+        { "nombre": "titulacion", "etiqueta": "Titulación", "tipo": "seleccion", "opciones": ["Sin titulación todavía", "Monitor o nivel 1", "Nivel 2", "Nivel 3 o UEFA", "Otra"], "obligatorio": true, "destino": "entrenador.titulacion" },
+        { "nombre": "experiencia", "etiqueta": "Experiencia y categorías que has entrenado", "tipo": "textarea", "obligatorio": false, "max": 1000, "destino": "entrenador.experiencia" },
+        { "nombre": "categoria_interes", "etiqueta": "Categoría que te interesa", "tipo": "seleccion", "opciones": ["Prebenjamín", "Benjamín", "Alevín", "Infantil", "Cadete", "Juvenil", "Porteros", "Me da igual"], "obligatorio": false, "destino": "entrenador.categoriaInteres" },
+        { "nombre": "mayor_edad", "etiqueta": "¿Tienes 18 años o más?", "tipo": "sino", "obligatorio": true, "destino": "entrenador.mayorEdad" },
+        { "nombre": "fecha_nacimiento", "etiqueta": "Fecha de nacimiento", "tipo": "fecha", "obligatorio": true, "regla": "colaborador_menor", "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.fechaNacimiento" },
+        { "nombre": "nombre_tutor", "etiqueta": "Nombre y apellidos de tu padre, madre o tutor", "tipo": "texto", "obligatorio": true, "max": 80, "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.nombreTutor" },
+        { "nombre": "email_tutor", "etiqueta": "Correo de tu padre, madre o tutor", "tipo": "email", "obligatorio": true, "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.emailTutor", "ayuda": "Le enviaremos una copia de nuestra respuesta." },
+        { "nombre": "autorizacion_tutor", "etiqueta": "Mi padre, madre o tutor conoce y autoriza el envío de esta solicitud", "tipo": "casilla", "obligatorio": true, "mostrar_si": { "campo": "mayor_edad", "valor": "no" }, "destino": "entrenador.autorizacionTutor" }
       ],
+      "primera_capa": "entrenadores",
       "consentimientos": [
-        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad y acepto el tratamiento de mis datos para valorar mi candidatura", "obligatorio": true }
-      ]
+        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" },
+        { "nombre": "consentimiento_comercial", "texto": "Quiero recibir por correo información y novedades del club", "obligatorio": false, "destino": "consentimientoComercial" }
+      ],
+      "respuesta_ok": "Gracias. Hemos recibido tu candidatura y un coordinador se pondrá en contacto contigo en un máximo de 5 días laborables."
     },
     {
       "id": "contacto",
       "titulo": "Escríbenos",
       "publico": "Todos",
       "webhook_env": "PUBLIC_WEBHOOK_CONTACTO",
+      "fijos": { "formulario": "contacto" },
       "campos": [
-        { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true },
-        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true },
-        { "nombre": "mensaje", "etiqueta": "Mensaje", "tipo": "textarea", "obligatorio": true }
+        { "nombre": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": true, "max": 50, "destino": "contacto.nombre", "autocompletar": "name" },
+        { "nombre": "email", "etiqueta": "Correo electrónico", "tipo": "email", "obligatorio": true, "destino": "contacto.email" },
+        { "nombre": "mensaje", "etiqueta": "Mensaje", "tipo": "textarea", "obligatorio": true, "max": 2000, "destino": "mensaje" }
       ],
+      "primera_capa": "contacto",
       "consentimientos": [
-        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true }
-      ]
+        { "nombre": "acepta_privacidad", "texto": "He leído la política de privacidad", "obligatorio": true, "destino": "aceptaPrivacidad" }
+      ],
+      "respuesta_ok": "Gracias. Hemos recibido tu mensaje y te respondemos en un máximo de 5 días laborables."
     }
   ],
-  "campos_ocultos_comunes": ["origen_pagina", "fecha_envio", "honeypot"],
-  "respuesta_ok": "Gracias. Hemos recibido tu mensaje y te respondemos en un máximo de 5 días laborables.",
-  "respuesta_error": "No hemos podido enviar el formulario. Inténtalo de nuevo o escríbenos a info@vega-norte.es."
+  "primera_capa": {
+    "_nota": "Información básica de protección de datos (primera capa, WEB-02). Se muestra encima del botón de envío. La segunda capa es la Política de privacidad.",
+    "familias": [
+      { "titulo": "Responsable", "texto": "Asociación Deportiva Vega Norte." },
+      { "titulo": "Finalidad", "texto": "Responder a tu solicitud de información o de prueba y, si nos das los datos de los jugadores, orientarte sobre su categoría y su equipo. Si marcas la casilla, enviarte también información del club." },
+      { "titulo": "Legitimación", "texto": "Tu solicitud, para responderte. Tu consentimiento, para las comunicaciones del club, que puedes retirar cuando quieras." },
+      { "titulo": "Destinatarios", "texto": "No cedemos tus datos a terceros salvo obligación legal." },
+      { "titulo": "Conservación", "texto": "12 meses desde tu último contacto si no te incorporas al club." },
+      { "titulo": "Derechos", "texto": "Acceso, rectificación, supresión, oposición, limitación y portabilidad, en info@vega-norte.es." }
+    ],
+    "entrenadores": [
+      { "titulo": "Responsable", "texto": "Asociación Deportiva Vega Norte." },
+      { "titulo": "Finalidad", "texto": "Valorar tu candidatura para el cuerpo técnico. Si marcas la casilla, enviarte también información del club." },
+      { "titulo": "Legitimación", "texto": "Tu solicitud, para valorarla. Tu consentimiento, para las comunicaciones del club, que puedes retirar cuando quieras. Si tienes 16 o 17 años, informamos a tu padre, madre o tutor." },
+      { "titulo": "Destinatarios", "texto": "No cedemos tus datos a terceros salvo obligación legal." },
+      { "titulo": "Conservación", "texto": "12 meses desde tu último contacto si no te incorporas al club." },
+      { "titulo": "Derechos", "texto": "Acceso, rectificación, supresión, oposición, limitación y portabilidad, en info@vega-norte.es." }
+    ],
+    "contacto": [
+      { "titulo": "Responsable", "texto": "Asociación Deportiva Vega Norte." },
+      { "titulo": "Finalidad", "texto": "Responder a tu mensaje. No guardamos tus datos en ninguna base de datos de contactos." },
+      { "titulo": "Legitimación", "texto": "Tu solicitud." },
+      { "titulo": "Derechos", "texto": "Acceso, rectificación, supresión, oposición, limitación y portabilidad, en info@vega-norte.es." }
+    ],
+    "jugadores": [
+      { "titulo": "Responsable", "texto": "Asociación Deportiva Vega Norte." },
+      { "titulo": "Finalidad", "texto": "Responder a tu solicitud de información o de prueba e informar de ella a tu padre, madre o tutor." },
+      { "titulo": "Legitimación", "texto": "Tu solicitud, que puedes hacer tú mismo desde los 14 años. Los datos de tu padre, madre o tutor, para informarle y para que autorice cualquier paso de incorporación. No enviamos comunicaciones comerciales." },
+      { "titulo": "Destinatarios", "texto": "No cedemos datos a terceros salvo obligación legal." },
+      { "titulo": "Conservación", "texto": "12 meses desde el último contacto si no te incorporas al club." },
+      { "titulo": "Derechos", "texto": "Tú y tu padre, madre o tutor podéis ejercer los de acceso, rectificación, supresión, oposición, limitación y portabilidad en info@vega-norte.es." }
+    ]
+  },
+  "honeypot": "honeypot",
+  "respuesta_error": "No hemos podido enviar el formulario. Inténtalo de nuevo o escríbenos a info@vega-norte.es.",
+  "respuesta_rechazo": "No hemos podido registrar la solicitud. Revisa lo siguiente:",
+  "selectores": {
+    "_nota": "Páginas con varias opciones de formulario: la persona elige una y se muestra solo ese formulario.",
+    "pide-informacion": {
+      "pregunta": "¿Quién va a rellenar el formulario?",
+      "opciones": [
+        { "formulario": "familias", "etiqueta": "Eres tutor de un jugador", "descripcion": "Padre, madre o tutor legal. Puedes añadir a uno o varios jugadores, ahora o más adelante." },
+        { "formulario": "jugadores", "etiqueta": "Eres jugador mayor de 14 años", "descripcion": "Si tienes 14 años o más, puedes pedir información tú mismo. Informaremos a tu familia." }
+      ]
+    }
+  }
 }

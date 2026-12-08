@@ -40,11 +40,20 @@ main() {
   git checkout --quiet --force -B "$RAMA" "origin/$RAMA"
   git clean -fdq
 
-  # Variables de los webhooks de n8n (vacías = modo demostración)
+  # Webhooks de n8n. Si config.env no da una URL, se usa la de producción del
+  # flujo _google en este mismo dominio (la web y n8n comparten servidor).
+  # Con el valor «demo», ese formulario queda en modo demostración.
   local envs=(-e "SITE_URL=https://$DOMINIO" -e "BASE_PATH=$RUTA_WEB")
-  local v
-  for v in PUBLIC_WEBHOOK_FAMILIAS PUBLIC_WEBHOOK_JUGADORES PUBLIC_WEBHOOK_ENTRENADORES PUBLIC_WEBHOOK_CONTACTO; do
-    envs+=(-e "$v=${!v:-}")
+  local -A RUTA_WEBHOOK=(
+    [PUBLIC_WEBHOOK_FAMILIAS]=vn-potenciales-alta-google
+    [PUBLIC_WEBHOOK_ENTRENADORES]=vn-potenciales-alta-google
+    [PUBLIC_WEBHOOK_CONTACTO]=vn-contacto-web-google
+  )
+  local v valor
+  for v in "${!RUTA_WEBHOOK[@]}"; do
+    valor="${!v:-https://$DOMINIO/webhook/${RUTA_WEBHOOK[$v]}}"
+    [ "$valor" = "demo" ] && valor=""
+    envs+=(-e "$v=$valor")
   done
 
   # Opciones extra de Docker solo para entornos de prueba (p. ej. «--network host»).

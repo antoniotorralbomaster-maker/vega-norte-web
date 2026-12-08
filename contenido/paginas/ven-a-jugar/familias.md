@@ -27,7 +27,7 @@ Tabla de `plazas_ejemplo` solo para las categorías de Prebenjamín, Benjamín y
 
 ## Cómo es la prueba
 
-1. Rellenas el formulario de esta página.
+1. Rellenas el formulario de [Pide información o una prueba](/ven-a-jugar/pide-informacion).
 2. Te respondemos en un máximo de 5 días laborables con un día y una hora.
 3. Tu hijo o hija entrena con un grupo de su edad durante una sesión. No hace falta experiencia.
 4. Te contamos cómo ha ido y, si hay plaza, cómo inscribirse.
@@ -40,6 +40,6 @@ Matrícula de 180 € más dos o tres mensualidades de 110 € a 125 € según 
 
 ## Quiero información o una prueba
 
-Cuéntanos quién eres y qué buscas y te respondemos en un máximo de 5 días laborables. Solo te pedimos tus datos de contacto y el nombre de pila de tu hijo o hija.
+Cuéntanos quién eres y qué buscas y te respondemos en un máximo de 5 días laborables. Para empezar solo te pedimos tus datos de contacto. Los de tu hijo o hija puedes añadirlos entonces o más adelante, cuando quieras.
 
 **[Pide información o una prueba](/ven-a-jugar/pide-informacion)**

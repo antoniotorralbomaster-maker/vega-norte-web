@@ -62,7 +62,7 @@
     "incluye": ["Ficha federativa", "Seguro deportivo", "Reconocimiento médico", "Entrenadores con titulación", "Entrenamientos de lunes a jueves", "Seguimiento de la evolución del jugador"],
     "no_incluye": ["Pack de equipación"],
     "equipacion": { "pack_euros": 190, "contenido": "Dos equipaciones de juego, chándal y mochila" },
-    "forma_pago": "Transferencia o domiciliación; se indica el nombre del jugador y el año de nacimiento"
+    "forma_pago": "Transferencia; en el concepto se indica nombre completo del jugador, equipo y cuota, separados por puntos"
   },
   "campus": [
     {
@@ -149,7 +149,7 @@
   },
   "preguntas_frecuentes": [
     { "p": "¿Desde qué edad pueden jugar los niños?", "r": "Desde los 6 años, en la categoría prebenjamín. Jugamos hasta juvenil, con 18 años." },
-    { "p": "¿Cómo pido una prueba?", "r": "Rellenando el formulario de la página para familias o para jugadores. Te respondemos en un máximo de 5 días laborables." },
+    { "p": "¿Cómo pido una prueba?", "r": "Con el formulario de «Pide información o una prueba». Puede rellenarlo el padre, la madre o el tutor, con sus datos de contacto y, si quiere, los de uno o varios jugadores, entonces o más adelante. Si el jugador tiene 14 años o más, puede rellenarlo él mismo con el contacto de su familia. Te respondemos en un máximo de 5 días laborables." },
     { "p": "¿Cuánto cuesta jugar en el club?", "r": "Matrícula de 180 € más dos o tres mensualidades de 110 € a 140 € según el equipo, y el pack de equipación de 190 €. Los detalles están en la página de cuotas." },
     { "p": "¿Qué incluye la cuota?", "r": "Ficha federativa, seguro deportivo, reconocimiento médico, entrenadores con titulación y entrenamientos de lunes a jueves." },
     { "p": "¿Puedo pagar en plazos?", "r": "Sí. La matrícula se paga antes del 31 de mayo de 2027 y las mensualidades en octubre, noviembre y, en los equipos con tres pagos, diciembre." },
