@@ -92,7 +92,7 @@ const textoResultado = { victoria: 'Victoria', empate: 'Empate', derrota: 'Derro
 
 <style>
   .articulo__cabecera {
-    padding-top: 2.5rem;
+    padding-top: 3.5rem;
     max-width: calc(46rem + 32px);
     margin-inline: 0;
   }
@@ -110,7 +110,12 @@ const textoResultado = { victoria: 'Victoria', empate: 'Empate', derrota: 'Derro
   .articulo__imagen {
     max-width: calc(46rem + 32px);
     margin-inline: 0;
-    margin-block: 0.5rem 2rem;
+    margin-block: 0.5rem 2.5rem;
+  }
+
+  .articulo__imagen :global(img),
+  .articulo__imagen :global(.ilustracion) {
+    box-shadow: var(--vn-sombra-elevada);
   }
 
   /* Centrado del bloque de lectura sobre el contenedor general */
@@ -132,10 +137,11 @@ const textoResultado = { victoria: 'Victoria', empate: 'Empate', derrota: 'Derro
 
   .marcador {
     margin: 0 0 2rem;
-    padding: 1rem 1.5rem;
-    border: 1px solid var(--vn-arena);
-    border-top: 4px solid var(--vn-granate);
-    border-radius: 4px;
+    padding: 1.25rem 1.75rem;
+    border: 1px solid color-mix(in srgb, var(--vn-carbon) 8%, transparent);
+    border-top: 6px solid var(--vn-granate);
+    border-radius: var(--vn-radio-tarjeta);
+    box-shadow: var(--vn-sombra-suave);
   }
 
   .marcador__equipos {
@@ -175,7 +181,7 @@ const textoResultado = { victoria: 'Victoria', empate: 'Empate', derrota: 'Derro
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding-block: 1.5rem 3.5rem;
+    padding-block: 2rem 5rem;
     border-top: 1px solid var(--vn-arena);
   }
 

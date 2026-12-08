@@ -4,6 +4,8 @@
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Escudo from '../components/Escudo.astro';
+import Brote from '../components/Brote.astro';
+import Flecha from '../components/Flecha.astro';
 import TarjetasVenAJugar, { type TarjetaVenAJugar } from '../components/TarjetasVenAJugar.astro';
 import CifrasClub from '../components/CifrasClub.astro';
 import TarjetaNoticia from '../components/TarjetaNoticia.astro';
@@ -13,6 +15,7 @@ import { club } from '../lib/datos';
 import { noticiasOrdenadas } from '../lib/noticias';
 import { seccionesPorBloque, bloque, campo, cita, enlaces, lista, conDatos } from '../lib/secciones';
 import { url } from '../lib/url';
+import { titulosPorRuta } from '../lib/paginas';
 
 const FICHERO = 'contenido/paginas/inicio.md';
 const inicio = await getEntry('paginas', 'inicio');
@@ -62,19 +65,38 @@ const avisoResultados = cita(b5.cuerpo, 'aviso discreto', FICHERO);
 // Bloque 6: patrocinadores
 const b6 = b(6);
 const hazte = enlaces(b6.cuerpo)[0];
+
+// Accesos rápidos bajo la cabecera: páginas clave de conversión, con el título de su fichero.
+const titulos = await titulosPorRuta();
+const accesos = ['/ven-a-jugar/pide-informacion', '/ven-a-jugar/cuotas', '/ven-a-jugar/preguntas-frecuentes', '/equipos']
+  .map((ruta) => ({ ruta, texto: titulos.get(ruta) }))
+  .filter((a): a is { ruta: string; texto: string } => Boolean(a.texto));
 ---
 
 <Base titulo={inicio.data.titulo} descripcion={inicio.data.descripcion} portada>
-  <section class="portada sobre-rojo">
+  <section class="portada sobre-rojo" aria-labelledby="t-portada">
+    {/* Grafismo tono sobre tono: brote del escudo y líneas del campo (sin degradados) */}
+    <div class="portada__fondo" aria-hidden="true">
+      <Brote class="portada__brote" />
+      <svg class="portada__campo" viewBox="0 0 600 400" focusable="false">
+        <rect x="20" y="20" width="560" height="360" rx="6" />
+        <line x1="300" y1="20" x2="300" y2="380" />
+        <circle cx="300" cy="200" r="64" />
+        <rect x="20" y="110" width="90" height="180" />
+        <rect x="490" y="110" width="90" height="180" />
+      </svg>
+    </div>
     <div class="contenedor portada__interior">
       <div class="portada__texto">
-        <h1 class="portada__titular">{titular}</h1>
+        <p class="antetitulo">{club.club.posicionamiento}</p>
+        <h1 class="portada__titular" id="t-portada">{titular}</h1>
         <p class="portada__entradilla">{entradilla}</p>
         <p class="portada__botones">
           {
             botones.map((bt, i) => (
-              <a class:list={['boton', { 'boton--contorno': i > 0 }]} href={bt.ruta}>
+              <a class:list={['boton', 'boton--grande', { 'boton--contorno': i > 0 }]} href={bt.ruta}>
                 {bt.texto}
+                {i === 0 && <Flecha />}
               </a>
             ))
           }
@@ -82,13 +104,32 @@ const hazte = enlaces(b6.cuerpo)[0];
       </div>
       <div class="portada__ilustracion">
         <div class="portada__escudo">
-          <Escudo tono="blanco" alto={320} />
+          <Escudo tono="blanco" alto={340} />
         </div>
       </div>
     </div>
   </section>
 
-  <section class="seccion" id={ANCLA_VEN_A_JUGAR} aria-labelledby="t-ven-a-jugar">
+  {
+    accesos.length > 0 && (
+      <nav class="accesos" aria-label="Accesos rápidos">
+        <div class="contenedor">
+          <ul class="accesos__lista">
+            {accesos.map((a, i) => (
+              <li>
+                <a class:list={['accesos__enlace', { 'accesos__enlace--principal': i === 0 }]} href={url(a.ruta)}>
+                  <span>{a.texto}</span>
+                  <Flecha />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+    )
+  }
+
+  <section class="seccion seccion--tras-accesos" id={ANCLA_VEN_A_JUGAR} aria-labelledby="t-ven-a-jugar">
     <div class="contenedor">
       <h2 id="t-ven-a-jugar">{b2.titulo}</h2>
       <TarjetasVenAJugar tarjetas={tarjetas} />
@@ -106,13 +147,20 @@ const hazte = enlaces(b6.cuerpo)[0];
     <div class="contenedor">
       <div class="seccion__cabecera">
         <h2 id="t-noticias">{b4.titulo}</h2>
-        {verTodas && <a href={url(verTodas.ruta)}>{verTodas.texto}</a>}
-      </div>
-      <ul class="rejilla-3">
         {
-          ultimas.map((n) => (
-            <li>
-              <TarjetaNoticia noticia={n} />
+          verTodas && (
+            <a class="enlace-flecha" href={url(verTodas.ruta)}>
+              {verTodas.texto}
+              <Flecha />
+            </a>
+          )
+        }
+      </div>
+      <ul class="bento-noticias">
+        {
+          ultimas.map((n, i) => (
+            <li class:list={['bento-noticias__celda', { 'bento-noticias__celda--destacada': i === 0 }]}>
+              <TarjetaNoticia noticia={n} variante={i === 0 ? 'destacada' : 'horizontal'} />
             </li>
           ))
         }
@@ -120,7 +168,7 @@ const hazte = enlaces(b6.cuerpo)[0];
     </div>
   </section>
 
-  <section class="seccion sobre-arena" aria-labelledby="t-resultados">
+  <section class="seccion seccion--compacta sobre-arena" aria-labelledby="t-resultados">
     <div class="contenedor">
       <h2 id="t-resultados">{b5.titulo}</h2>
       <ModuloResultados aviso={avisoResultados} />
@@ -136,44 +184,222 @@ const hazte = enlaces(b6.cuerpo)[0];
 </Base>
 
 <style>
+  /* ---------- Cabecera de la portada ---------- */
+  .portada {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .portada__fondo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  /* Tono sobre tono, como el brote grande de la primera equipación */
+  .portada__fondo :global(.portada__brote) {
+    position: absolute;
+    width: min(46rem, 120vw);
+    right: -16rem;
+    bottom: -18rem;
+    color: color-mix(in srgb, var(--vn-granate) 22%, var(--vn-rojo));
+    transform: rotate(-8deg);
+  }
+
+  .portada__campo {
+    position: absolute;
+    left: -6rem;
+    top: -3rem;
+    width: 38rem;
+    fill: none;
+    stroke: color-mix(in srgb, var(--vn-blanco) 12%, var(--vn-rojo));
+    stroke-width: 3;
+  }
+
   .portada__interior {
     display: grid;
     gap: 2rem;
     align-items: center;
-    padding-block: 3rem;
+    padding-block: 3.5rem 6rem;
   }
 
   @media (min-width: 900px) {
     .portada__interior {
       grid-template-columns: 3fr 2fr;
-      padding-block: 4.5rem;
+      padding-block: 5.5rem 8rem;
+    }
+  }
+
+  .portada__titular {
+    max-width: 18ch;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 400px) {
+    .portada__titular {
+      font-size: 40px;
+      line-height: 48px;
     }
   }
 
   .portada__entradilla {
-    max-width: 38rem;
+    max-width: 36rem;
+    font-size: 20px;
+    line-height: 30px;
   }
 
   .portada__botones {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin: 1.5rem 0 0;
+    margin: 2rem 0 0;
+  }
+
+  @media (max-width: 599px) {
+    .portada__botones .boton {
+      flex: 1 1 100%;
+    }
   }
 
   .portada__ilustracion {
     display: none;
   }
 
-  /* Escudo completo, versión «sobre fondo rojo» (borde blanco), directamente sobre el rojo del club */
+  /* Escudo completo, versión «sobre fondo rojo», sobre un disco tono sobre tono */
   .portada__escudo {
+    position: relative;
     display: flex;
     justify-content: center;
+    align-items: center;
+    aspect-ratio: 1;
+    max-width: 26rem;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--vn-granate) 14%, var(--vn-rojo));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .portada__escudo :global(.escudo) {
+      animation: escudo-flota 6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes escudo-flota {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
   }
 
   @media (min-width: 900px) {
     .portada__ilustracion {
       display: block;
+    }
+  }
+
+  /* ---------- Accesos rápidos: tarjeta que monta sobre la cabecera ---------- */
+  .accesos {
+    position: relative;
+    z-index: 1;
+    margin-top: -3.5rem;
+  }
+
+  .accesos__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    background: var(--vn-blanco);
+    border-radius: var(--vn-radio-tarjeta);
+    box-shadow: var(--vn-sombra-elevada);
+  }
+
+  @media (min-width: 600px) {
+    .accesos__lista {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .accesos__lista {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .accesos__enlace {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 56px;
+    height: 100%;
+    padding: 0.75rem 1.25rem;
+    border-radius: 14px;
+    color: var(--vn-carbon);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--vn-transicion), color var(--vn-transicion);
+  }
+
+  .accesos__enlace :global(.boton__flecha) {
+    color: var(--vn-rojo);
+  }
+
+  .accesos__enlace:hover {
+    background: var(--vn-arena);
+    color: var(--vn-granate);
+  }
+
+  .accesos__enlace:hover :global(.boton__flecha) {
+    transform: translateX(4px);
+  }
+
+  .accesos__enlace--principal {
+    background: var(--vn-rojo);
+    color: var(--vn-blanco);
+  }
+
+  .accesos__enlace--principal :global(.boton__flecha) {
+    color: var(--vn-blanco);
+  }
+
+  .accesos__enlace--principal:hover {
+    background: var(--vn-granate);
+    color: var(--vn-blanco);
+  }
+
+  .seccion--tras-accesos {
+    padding-top: 3rem;
+  }
+
+  .seccion--compacta {
+    padding-block: 3.5rem;
+  }
+
+  /* ---------- Noticias en Bento Grid: una destacada y dos a su lado ---------- */
+  .bento-noticias {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 900px) {
+    .bento-noticias {
+      grid-template-columns: 1.25fr 1fr;
+      grid-template-rows: auto auto;
+    }
+
+    .bento-noticias__celda--destacada {
+      grid-row: span 2;
     }
   }
 </style>

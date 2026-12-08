@@ -16,10 +16,11 @@ const partes = cifras.map((frase) => {
 ---
 
 <div class="cifras">
+  {/* Bento Grid: la primera cifra ocupa la celda grande (rojo), la segunda va en granate */}
   <ul class="cifras__lista">
     {
-      partes.map((p) => (
-        <li class="cifras__item">
+      partes.map((p, i) => (
+        <li class:list={['cifras__item', `cifras__item--${i + 1}`, { 'sobre-rojo': i === 0, 'sobre-granate': i === 1 }]}>
           <span class="cifras__antes">{p.antes || '\u00a0'}</span>
           <span class="cifras__numero">{p.cifra}</span>
           {p.despues && <span class="cifras__texto">{p.despues}</span>}
@@ -37,20 +38,52 @@ const partes = cifras.map((frase) => {
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem 1rem;
-  }
-
-  @media (min-width: 900px) {
-    .cifras__lista {
-      grid-template-columns: repeat(4, 1fr);
-    }
+    gap: 1rem;
   }
 
   .cifras__item {
     display: flex;
     flex-direction: column;
-    border-top: 4px solid var(--vn-rojo);
-    padding-top: 0.75rem;
+    justify-content: flex-end;
+    min-height: 9.5rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    background: var(--vn-blanco);
+    border-radius: var(--vn-radio-tarjeta);
+    box-shadow: var(--vn-sombra-suave);
+    transition: transform var(--vn-transicion), box-shadow var(--vn-transicion);
+  }
+
+  .cifras__item:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--vn-sombra-elevada);
+  }
+
+  .cifras__item.sobre-rojo {
+    background: var(--vn-rojo);
+  }
+
+  .cifras__item.sobre-granate {
+    background: var(--vn-granate);
+  }
+
+  .cifras__item--1,
+  .cifras__item--2 {
+    grid-column: span 2;
+  }
+
+  .cifras__item--1 {
+    min-height: 13rem;
+  }
+
+  @media (min-width: 900px) {
+    .cifras__lista {
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, minmax(9.5rem, auto));
+    }
+
+    .cifras__item--1 {
+      grid-row: span 2;
+    }
   }
 
   .cifras__antes,
@@ -70,8 +103,35 @@ const partes = cifras.map((frase) => {
     color: var(--vn-granate);
   }
 
+  /* La cifra grande del Bento: 120 px en escritorio (Oswald, solo números) */
+  .cifras__item--1 .cifras__numero {
+    font-size: 72px;
+    line-height: 80px;
+  }
+
+  @media (min-width: 900px) {
+    .cifras__item--1 .cifras__numero {
+      font-size: 120px;
+      line-height: 120px;
+    }
+  }
+
+  .sobre-rojo .cifras__numero,
+  .sobre-granate .cifras__numero,
+  .sobre-rojo .cifras__antes,
+  .sobre-granate .cifras__antes {
+    color: var(--vn-blanco);
+  }
+
+  .cifras__item--1 .cifras__texto {
+    font: var(--vn-texto);
+    font-weight: 600;
+  }
+
   .cifras__pie {
     margin: 2rem 0 0;
     font-weight: 600;
+    font-size: 20px;
+    line-height: 30px;
   }
 </style>

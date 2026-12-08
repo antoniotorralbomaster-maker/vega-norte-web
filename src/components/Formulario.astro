@@ -255,15 +255,68 @@ const config = {
 </script>
 
 <style is:global>
+  /* El formulario es una tarjeta. En pantallas de 640 px o más los campos cortos
+     van por parejas (rejilla de dos columnas); el orden del código no cambia,
+     así que el orden de lectura y de tabulación es el mismo. */
   .formulario {
-    max-width: 40rem;
-    margin-block: 1rem 2rem;
+    max-width: 48rem;
+    margin-block: 1.5rem 2.5rem;
+    padding: 1.5rem 1.25rem;
+    background: var(--vn-blanco);
+    border: 1px solid color-mix(in srgb, var(--vn-carbon) 10%, transparent);
+    border-top: 6px solid var(--vn-rojo);
+    border-radius: var(--vn-radio-tarjeta);
+    box-shadow: var(--vn-sombra-elevada);
+  }
+
+  @media (min-width: 640px) {
+    .formulario {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1.25rem;
+      align-items: start;
+      padding: 2.5rem 2.5rem 2rem;
+    }
+
+    .formulario > * {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    /* Campos que van por parejas */
+    .formulario > :is(
+        [data-campo='apellido1'],
+        [data-campo='apellido2'],
+        [data-campo='email'],
+        [data-campo='telefono'],
+        [data-campo='nombre_tutor'],
+        [data-campo='email_tutor'],
+        [data-campo='anio_nacimiento'],
+        [data-campo='categoria'],
+        [data-campo='club_procedencia'],
+        [data-campo='equipo_letra'],
+        [data-campo='division'],
+        [data-campo='demarcacion']
+      ) {
+      grid-column: auto;
+    }
+
+    /* «Escríbenos»: nombre y correo en la misma fila */
+    #f-contacto > :is([data-campo='nombre'], [data-campo='email']) {
+      grid-column: auto;
+    }
+
+    /* Completar datos: el correo va solo, a todo el ancho */
+    #f-completar-jugadores > [data-campo='email'] {
+      grid-column: 1 / -1;
+    }
   }
 
   .formulario__demo {
     margin: 0 0 1.25rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.625rem 1rem;
     border-left: 4px solid var(--vn-gris);
+    border-radius: 0 var(--vn-radio-control) var(--vn-radio-control) 0;
     background: var(--vn-arena);
     color: var(--vn-carbon);
   }
@@ -273,7 +326,7 @@ const config = {
     padding: 1rem 1.25rem;
     border-left: 6px solid var(--vn-granate);
     background: var(--vn-arena);
-    border-radius: 4px;
+    border-radius: 0 14px 14px 0;
     font-weight: 600;
   }
 
@@ -299,7 +352,7 @@ const config = {
     margin-bottom: 1.5rem;
     padding: 1rem 1.25rem;
     border: 2px solid var(--vn-rojo);
-    border-radius: 4px;
+    border-radius: var(--vn-radio-control);
   }
 
   .formulario__resumen-titulo {
@@ -320,9 +373,19 @@ const config = {
   }
 
   .formulario__seccion {
-    margin: 2rem 0 1rem;
-    padding-top: 1.5rem;
-    border-top: 4px solid var(--vn-arena);
+    margin: 1.5rem 0 1.25rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--vn-carbon) 12%, transparent);
+  }
+
+  .formulario .formulario__seccion-titulo::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 4px;
+    margin-bottom: 0.75rem;
+    border-radius: 2px;
+    background: var(--vn-rojo);
   }
 
   .formulario__nota + .formulario__seccion {
@@ -370,9 +433,15 @@ const config = {
     font: var(--vn-texto);
     color: var(--vn-carbon);
     background: var(--vn-blanco);
-    padding: 0.5rem 0.75rem;
-    border: 2px solid var(--vn-gris);
-    border-radius: 4px;
+    min-height: 52px;
+    padding: 0.625rem 0.875rem;
+    border: 2px solid color-mix(in srgb, var(--vn-gris) 70%, var(--vn-blanco));
+    border-radius: var(--vn-radio-control);
+    transition: border-color var(--vn-transicion), box-shadow var(--vn-transicion);
+  }
+
+  .formulario .campo :is(input:not([type='checkbox'], [type='radio']), select, textarea):hover {
+    border-color: var(--vn-carbon);
   }
 
   .formulario .campo input[type='date'] {
@@ -400,6 +469,7 @@ const config = {
     outline: 3px solid var(--vn-carbon);
     outline-offset: 1px;
     border-color: var(--vn-carbon);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--vn-rojo) 14%, transparent);
   }
 
   .formulario .campo :is(input, select, textarea)[aria-invalid='true'] {
@@ -446,8 +516,29 @@ const config = {
   .formulario .campo--casilla {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.25rem 0.75rem;
+    gap: 0.25rem 0.875rem;
     align-items: start;
+  }
+
+  /* Consentimientos y declaraciones: cada casilla en su propia tarjeta, fácil de pulsar */
+  .formulario > .campo--casilla {
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--vn-arena);
+    border-radius: 14px;
+    transition: border-color var(--vn-transicion), background-color var(--vn-transicion);
+  }
+
+  .formulario > .campo--casilla:hover {
+    border-color: color-mix(in srgb, var(--vn-granate) 35%, transparent);
+  }
+
+  .formulario > .campo--casilla:has(input:checked) {
+    border-color: var(--vn-granate);
+    background: var(--vn-arena);
+  }
+
+  .formulario .campo--casilla label {
+    cursor: pointer;
   }
 
   .formulario .campo--casilla input {
@@ -463,9 +554,9 @@ const config = {
 
   /* Bloque de jugadores */
   .formulario .jugadores {
-    margin: 2rem 0 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 4px solid var(--vn-arena);
+    margin: 1.5rem 0;
+    padding-top: 1.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--vn-carbon) 12%, transparent);
   }
 
   .formulario .jugadores__titulo,
@@ -475,9 +566,11 @@ const config = {
 
   .formulario .jugador {
     margin: 0 0 1.25rem;
+    background: var(--vn-blanco);
     border: 2px solid var(--vn-arena);
     border-left: 6px solid var(--vn-granate);
-    border-radius: 4px;
+    border-radius: 14px;
+    box-shadow: var(--vn-sombra-suave);
   }
 
   .formulario .jugador__editor {
@@ -625,10 +718,10 @@ const config = {
 
   /* Primera capa de protección de datos (WEB-02) */
   .formulario .capa {
-    margin: 1.5rem 0;
-    padding: 1rem 1.25rem;
+    margin: 1.5rem 0 1.25rem;
+    padding: 1.25rem 1.5rem;
     background: var(--vn-arena);
-    border-radius: 4px;
+    border-radius: 14px;
   }
 
   .formulario .capa__titulo {
@@ -661,9 +754,9 @@ const config = {
   }
 
   .formulario__ayuda {
-    padding: 0.75rem 1rem;
+    padding: 0.875rem 1.25rem;
     background: var(--vn-arena);
-    border-radius: 4px;
+    border-radius: 14px;
   }
 
   .formulario__trampa {
@@ -682,6 +775,18 @@ const config = {
     margin: 1.5rem 0 1rem;
   }
 
+  /* Botón de envío: grande y a todo el ancho en móvil */
+  .formulario__acciones .boton {
+    min-height: 56px;
+    padding-inline: 2.5rem;
+  }
+
+  @media (max-width: 639px) {
+    .formulario__acciones .boton {
+      width: 100%;
+    }
+  }
+
   .formulario .boton:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -693,7 +798,7 @@ const config = {
 
   .formulario__respuesta {
     padding: 1rem 1.25rem;
-    border-radius: 4px;
+    border-radius: 0 14px 14px 0;
     border-left: 6px solid var(--vn-granate);
     background: var(--vn-arena);
   }
@@ -726,7 +831,7 @@ const config = {
     overflow-x: auto;
     padding: 1rem;
     background: var(--vn-arena);
-    border-radius: 4px;
+    border-radius: var(--vn-radio-control);
     font: var(--vn-texto-pequeno);
     white-space: pre-wrap;
     word-break: break-word;

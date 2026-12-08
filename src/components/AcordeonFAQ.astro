@@ -65,11 +65,21 @@ const Titulo = `h${nivel}` as 'h2' | 'h3';
   }
 
   .faq__item {
-    border-bottom: 1px solid var(--vn-arena);
+    margin-bottom: 0.75rem;
+    padding-inline: 1.25rem;
+    background: var(--vn-blanco);
+    border: 1px solid color-mix(in srgb, var(--vn-carbon) 10%, transparent);
+    border-radius: 14px;
+    transition: background-color var(--vn-transicion), border-color var(--vn-transicion), box-shadow var(--vn-transicion);
   }
 
-  .faq__item:first-of-type {
-    border-top: 1px solid var(--vn-arena);
+  .faq__item:hover {
+    box-shadow: var(--vn-sombra-suave);
+  }
+
+  .faq__item[open] {
+    background: var(--vn-arena);
+    border-color: var(--vn-arena);
   }
 
   .faq__pregunta {
@@ -77,6 +87,7 @@ const Titulo = `h${nivel}` as 'h2' | 'h3';
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
+    min-height: 56px;
     padding: 1rem 0;
     font-weight: 600;
     cursor: pointer;
@@ -97,6 +108,11 @@ const Titulo = `h${nivel}` as 'h2' | 'h3';
     flex: none;
     width: 14px;
     height: 14px;
+    transition: transform var(--vn-transicion);
+  }
+
+  .faq__item[open] .faq__signo {
+    transform: rotate(180deg);
   }
 
   .faq__signo::before,
@@ -126,6 +142,7 @@ const Titulo = `h${nivel}` as 'h2' | 'h3';
 
   .faq__respuesta {
     margin: 0 0 1.25rem;
+    padding-top: 0.25rem;
     max-width: 44rem;
   }
 </style>

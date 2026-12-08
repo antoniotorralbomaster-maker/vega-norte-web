@@ -5,6 +5,8 @@ import { Image } from 'astro:assets';
 import { patrocinadoresFranja, club } from '../lib/datos';
 import { imagenPatrocinador } from '../lib/patrocinadores';
 import { url } from '../lib/url';
+import Flecha from './Flecha.astro';
+import Brote from './Brote.astro';
 import type { Enlace } from '../lib/secciones';
 
 interface Props {
@@ -35,16 +37,20 @@ const patrocinadores = patrocinadoresFranja(club.patrocinadores.length);
       </li>
     ))
   }
+  {
+    enlace && (
+      <li class="patro__item patro__item--accion sobre-rojo">
+        <Brote class="patro__brote" />
+        <p class="patro__accion">
+          <a class="boton" href={url(enlace.ruta)}>
+            {enlace.texto}
+            <Flecha />
+          </a>
+        </p>
+      </li>
+    )
+  }
 </ul>
-{
-  enlace && (
-    <p class="patro__accion">
-      <a class="boton boton--secundario" href={url(enlace.ruta)}>
-        {enlace.texto}
-      </a>
-    </p>
-  )
-}
 
 <style>
   .patro {
@@ -52,31 +58,47 @@ const patrocinadores = patrocinadoresFranja(club.patrocinadores.length);
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
     grid-template-columns: 1fr;
   }
 
-  /* Dos por fila en tablet; los cuatro en una fila en escritorio, con el principal un 20 % más ancho. */
+  /* Bento: el patrocinador principal ocupa la celda grande; la invitación a patrocinar cierra la rejilla */
   @media (min-width: 600px) {
     .patro {
       grid-template-columns: repeat(2, 1fr);
+    }
+
+    .patro__item--principal {
+      grid-column: span 2;
     }
   }
 
   @media (min-width: 960px) {
     .patro {
-      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .patro__item--principal {
+      grid-row: span 2;
     }
   }
 
   .patro__item {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.375rem;
     padding: 1.25rem;
     background: var(--vn-blanco);
-    border: 1px solid var(--vn-arena);
-    border-radius: 4px;
+    border: 1px solid color-mix(in srgb, var(--vn-carbon) 8%, transparent);
+    border-radius: var(--vn-radio-tarjeta);
+    box-shadow: var(--vn-sombra-suave);
+    transition: transform var(--vn-transicion), box-shadow var(--vn-transicion);
+  }
+
+  .patro__item:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--vn-sombra-elevada);
   }
 
   .patro__item--principal {
@@ -87,8 +109,12 @@ const patrocinadores = patrocinadoresFranja(club.patrocinadores.length);
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: 16px;
+    border-radius: 12px;
     margin-bottom: 0.75rem;
+  }
+
+  .patro__item--principal .patro__foto {
+    aspect-ratio: 4 / 3;
   }
 
   .patro__cabecera {
@@ -100,11 +126,11 @@ const patrocinadores = patrocinadoresFranja(club.patrocinadores.length);
   .patro__textos {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.125rem;
   }
 
   .patro__logo {
-    height: 56px;
+    height: 48px;
     width: auto;
     flex: none;
   }
@@ -126,7 +152,25 @@ const patrocinadores = patrocinadoresFranja(club.patrocinadores.length);
     color: var(--vn-granate);
   }
 
+  .patro__item--accion {
+    overflow: hidden;
+    isolation: isolate;
+    justify-content: flex-end;
+    min-height: 10rem;
+    background: var(--vn-rojo);
+    border-color: var(--vn-rojo);
+  }
+
+  .patro__item--accion :global(.patro__brote) {
+    position: absolute;
+    z-index: -1;
+    width: 10rem;
+    right: -2rem;
+    top: -2rem;
+    color: color-mix(in srgb, var(--vn-granate) 22%, var(--vn-rojo));
+  }
+
   .patro__accion {
-    margin: 1.5rem 0 0;
+    margin: 0;
   }
 </style>
