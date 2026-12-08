@@ -2,6 +2,8 @@
 // Dos entradas «Ven a jugar» (bloque 2): familias (fondo arena) y jugadores (fondo rojo).
 // Los textos llegan desde contenido/paginas/inicio.md.
 import { url } from '../lib/url';
+import Brote from './Brote.astro';
+import Flecha from './Flecha.astro';
 
 export interface TarjetaVenAJugar {
   publico: 'familias' | 'jugadores';
@@ -20,12 +22,14 @@ const { tarjetas } = Astro.props;
 <ul class="vaj">
   {
     tarjetas.map((t) => (
-      <li class:list={['vaj__tarjeta', t.publico === 'jugadores' ? 'sobre-rojo' : 'sobre-arena']}>
+      <li class:list={['vaj__tarjeta', `vaj__tarjeta--${t.publico}`, t.publico === 'jugadores' ? 'sobre-rojo' : 'sobre-arena']}>
+        <Brote class="vaj__brote" />
         <h3 class="vaj__titular">{t.titular}</h3>
         <p class="vaj__texto">{t.texto}</p>
         <p class="vaj__accion">
-          <a class:list={['boton', { 'boton--secundario': t.publico === 'familias' }]} href={url(t.boton.ruta)}>
+          <a class:list={['boton', 'boton--grande', { 'boton--secundario': t.publico === 'familias' }]} href={url(t.boton.ruta)}>
             {t.boton.texto}
+            <Flecha />
           </a>
         </p>
       </li>
@@ -39,7 +43,7 @@ const { tarjetas } = Astro.props;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1.5rem;
+    gap: 1.25rem;
     grid-template-columns: 1fr;
   }
 
@@ -50,34 +54,72 @@ const { tarjetas } = Astro.props;
   }
 
   .vaj__tarjeta {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
-    padding: 2rem 1.5rem;
-    border-radius: var(--vn-radio-foto);
+    min-height: 20rem;
+    padding: 2.5rem 2rem 2rem;
+    border-radius: var(--vn-radio-tarjeta);
+    transition: transform var(--vn-transicion), box-shadow var(--vn-transicion);
   }
 
-  .vaj__tarjeta.sobre-arena {
-    border-top: 6px solid var(--vn-rojo);
+  .vaj__tarjeta:hover,
+  .vaj__tarjeta:focus-within {
+    transform: translateY(-4px);
+    box-shadow: var(--vn-sombra-elevada);
   }
 
-  .vaj__tarjeta.sobre-rojo {
-    border-top: 6px solid var(--vn-granate);
+  /* Brote del escudo, tono sobre tono, en la esquina de cada tarjeta */
+  .vaj__tarjeta :global(.vaj__brote) {
+    position: absolute;
+    z-index: -1;
+    width: 15rem;
+    right: -3rem;
+    bottom: -5rem;
+    transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .vaj__tarjeta:hover :global(.vaj__brote) {
+    transform: rotate(-6deg) translateY(-6px);
+  }
+
+  .vaj__tarjeta--familias :global(.vaj__brote) {
+    color: color-mix(in srgb, var(--vn-granate) 7%, var(--vn-arena));
+  }
+
+  .vaj__tarjeta--jugadores :global(.vaj__brote) {
+    color: color-mix(in srgb, var(--vn-granate) 22%, var(--vn-rojo));
   }
 
   .vaj__titular {
     font: var(--vn-h2);
     letter-spacing: 0.01em;
+    max-width: 16ch;
   }
 
   .vaj__texto {
     flex: 1;
+    max-width: 30rem;
   }
 
   .vaj__accion {
-    margin: 0.5rem 0 0;
+    margin: 1rem 0 0;
   }
 
   .sobre-arena .boton--secundario {
     background: var(--vn-blanco);
+  }
+
+  @media (max-width: 599px) {
+    .vaj__tarjeta {
+      min-height: 0;
+      padding: 2rem 1.5rem 1.5rem;
+    }
+
+    .vaj__accion .boton {
+      width: 100%;
+    }
   }
 </style>

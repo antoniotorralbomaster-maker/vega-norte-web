@@ -39,9 +39,17 @@ const { seNota = {} } = Astro.props;
   }
 
   .valores__tarjeta {
-    padding: 1.5rem;
-    border-radius: var(--vn-radio-foto);
+    position: relative;
+    padding: 1.75rem 1.75rem 1.5rem;
+    border-radius: var(--vn-radio-tarjeta);
     border-top: 6px solid var(--vn-rojo);
+    box-shadow: var(--vn-sombra-suave);
+    transition: transform var(--vn-transicion), box-shadow var(--vn-transicion);
+  }
+
+  .valores__tarjeta:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--vn-sombra-elevada);
   }
 
   .valores__nombre {

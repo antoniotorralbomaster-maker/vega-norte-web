@@ -15,10 +15,12 @@ if (!titular) throw new Error('contenido/paginas/noticias.md: falta el titular Â
 const noticias = await noticiasOrdenadas();
 const tipos = Object.entries(TIPOS) as [keyof typeof TIPOS, (typeof TIPOS)[keyof typeof TIPOS]][];
 const cuenta = (t: string) => noticias.filter((n) => n.data.tipo === t).length;
+import Brote from '../../components/Brote.astro';
 ---
 
 <Base titulo={pagina.data.titulo} descripcion={pagina.data.descripcion}>
   <header class="pagina__cabecera sobre-arena">
+    <Brote class="pagina__brote" />
     <div class="contenedor">
       <h1>{titular}</h1>
     </div>
@@ -92,8 +94,36 @@ const cuenta = (t: string) => noticias.filter((n) => n.data.tipo === t).length;
 
 <style>
   .pagina__cabecera {
-    padding-block: 2.5rem 2rem;
-    border-bottom: 4px solid var(--vn-rojo);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    padding-block: 3.5rem 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .pagina__cabecera {
+      padding-block: 4.5rem 4rem;
+    }
+  }
+
+  .pagina__cabecera::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background: var(--vn-rojo);
+  }
+
+  .pagina__cabecera :global(.pagina__brote) {
+    position: absolute;
+    z-index: -1;
+    width: 22rem;
+    right: 4%;
+    bottom: -11rem;
+    color: color-mix(in srgb, var(--vn-granate) 7%, var(--vn-arena));
+    transform: rotate(-10deg);
   }
 
   .pagina__cabecera h1 {
@@ -101,7 +131,7 @@ const cuenta = (t: string) => noticias.filter((n) => n.data.tipo === t).length;
   }
 
   .listado {
-    padding-block: 2rem 3.5rem;
+    padding-block: 2.5rem 5rem;
   }
 
   .filtros:not([hidden]) {
@@ -116,19 +146,27 @@ const cuenta = (t: string) => noticias.filter((n) => n.data.tipo === t).length;
     font-size: 16px;
     line-height: 24px;
     font-weight: 600;
-    padding: 0.375rem 1rem;
-    border: 2px solid var(--vn-granate);
-    border-radius: 999px;
+    min-height: 44px;
+    padding: 0.5rem 1.125rem;
+    border: 2px solid color-mix(in srgb, var(--vn-granate) 30%, transparent);
+    border-radius: var(--vn-radio-boton);
     background: var(--vn-blanco);
     color: var(--vn-granate);
     cursor: pointer;
+    transition: background-color var(--vn-transicion), color var(--vn-transicion), border-color var(--vn-transicion), transform var(--vn-transicion);
+  }
+
+  .filtros__boton:active {
+    transform: scale(0.96);
   }
 
   .filtros__boton:hover {
     background: var(--vn-arena);
+    border-color: var(--vn-granate);
   }
 
   .filtros__boton[aria-pressed='true'] {
+    border-color: var(--vn-granate);
     background: var(--vn-granate);
     color: var(--vn-blanco);
   }

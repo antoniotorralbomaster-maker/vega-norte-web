@@ -1,0 +1,25 @@
+---
+// «Brote» del escudo usado como grafismo decorativo, tono sobre tono, igual que en la
+// primera equipación (brote grande del escudo sobre el rojo de la camiseta).
+// Toma el color de `currentColor`: dale un tono cercano al del fondo para que sea sutil.
+// Es decorativo (aria-hidden) y no sustituye al escudo, que sigue saliendo de Escudo.astro.
+interface Props {
+  class?: string;
+}
+
+const { class: clase } = Astro.props;
+---
+
+<svg class:list={['brote', clase]} viewBox="40 28 220 250" aria-hidden="true" focusable="false">
+  <path d="M150,130 C126,140 58.8,122 54,40 C116.4,36 146,80.5 150,130 Z" />
+  <path d="M150,130 C174,140 241.2,122 246,40 C183.6,36 154,80.5 150,130 Z" />
+  <rect x="142" y="126" width="16" height="152" rx="2" />
+</svg>
+
+<style>
+  .brote {
+    display: block;
+    fill: currentColor;
+    pointer-events: none;
+  }
+</style>

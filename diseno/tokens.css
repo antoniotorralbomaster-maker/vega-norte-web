@@ -26,6 +26,16 @@
 
   /* Forma */
   --vn-radio-foto: 16px;
+
+  /* Forma y movimiento del rediseño web (no añaden colores: solo radios, sombras y tiempos).
+     Las sombras mezclan el carbón de la paleta con transparencia. */
+  --vn-radio-tarjeta: 20px;   /* tarjetas y celdas del Bento Grid */
+  --vn-radio-control: 10px;   /* campos de formulario */
+  --vn-radio-boton: 999px;    /* botones de llamada a la acción */
+  --vn-sombra-suave: 0 1px 2px color-mix(in srgb, var(--vn-carbon) 8%, transparent), 0 4px 12px color-mix(in srgb, var(--vn-carbon) 6%, transparent);
+  --vn-sombra-elevada: 0 2px 4px color-mix(in srgb, var(--vn-carbon) 8%, transparent), 0 16px 32px color-mix(in srgb, var(--vn-carbon) 12%, transparent);
+  --vn-transicion: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --vn-ancho-maximo: 76rem;
 }
 
 /* Contrastes permitidos (WCAG 2.1, calculados en el manual):

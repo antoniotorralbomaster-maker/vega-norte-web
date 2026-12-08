@@ -16,6 +16,7 @@ import TarjetaAviso from '../components/TarjetaAviso.astro';
 import BotonDocumento from '../components/BotonDocumento.astro';
 import Ilustracion from '../components/Ilustracion.astro';
 import Escudo from '../components/Escudo.astro';
+import Brote from '../components/Brote.astro';
 import Formulario from '../components/Formulario.astro';
 import SelectorFormulario from '../components/SelectorFormulario.astro';
 import { interpretar } from '../lib/contenido';
@@ -44,9 +45,10 @@ const conEscudo = pagina.data.slug === '/club/quienes-somos';
 
 <Base titulo={pagina.data.titulo} descripcion={pagina.data.descripcion}>
   <header class="pagina__cabecera sobre-arena">
-    <div class:list={['contenedor', { 'pagina__cabecera-interior': conEscudo }]}>
+    <Brote class="pagina__brote" />
+    <div class:list={['contenedor', 'pagina__cabecera-contenido', { 'pagina__cabecera-interior': conEscudo }]}>
       <div>
-      {seccion !== pagina.data.titulo && <p class="pagina__seccion texto-pequeno">{seccion}</p>}
+      {seccion !== pagina.data.titulo && <p class="pagina__seccion antetitulo">{seccion}</p>}
       <h1>{titular}</h1>
       {entradilla && <div class="pagina__entradilla" set:html={entradilla} />}
       </div>
@@ -97,8 +99,46 @@ const conEscudo = pagina.data.slug === '/club/quienes-somos';
 
 <style>
   .pagina__cabecera {
-    padding-block: 2.5rem 2rem;
-    border-bottom: 4px solid var(--vn-rojo);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    padding-block: 3.5rem 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .pagina__cabecera {
+      padding-block: 4.5rem 4rem;
+    }
+  }
+
+  /* Faja roja inferior, como el bajo de la camiseta */
+  .pagina__cabecera::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background: var(--vn-rojo);
+  }
+
+  /* Brote del escudo, tono sobre tono sobre la arena */
+  .pagina__cabecera :global(.pagina__brote) {
+    position: absolute;
+    z-index: -1;
+    width: 20rem;
+    right: -4rem;
+    bottom: -9rem;
+    color: color-mix(in srgb, var(--vn-granate) 7%, var(--vn-arena));
+    transform: rotate(-10deg);
+  }
+
+  @media (min-width: 1024px) {
+    .pagina__cabecera :global(.pagina__brote) {
+      width: 26rem;
+      right: 4%;
+      bottom: -12rem;
+    }
   }
 
   .pagina__cabecera-interior {
@@ -115,17 +155,18 @@ const conEscudo = pagina.data.slug === '/club/quienes-somos';
   }
 
   .pagina__cabecera h1 {
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    max-width: 20ch;
   }
 
   .pagina__seccion {
-    margin: 0 0 0.5rem;
-    color: var(--vn-gris);
-    font-weight: 600;
+    margin-bottom: 0.75rem;
   }
 
   .pagina__entradilla {
-    max-width: 46rem;
+    max-width: 44rem;
+    font-size: 20px;
+    line-height: 30px;
   }
 
   .pagina__entradilla :global(p:last-child) {
@@ -133,7 +174,7 @@ const conEscudo = pagina.data.slug === '/club/quienes-somos';
   }
 
   .pagina__cuerpo {
-    padding-block: 2rem 3.5rem;
+    padding-block: 3rem 5rem;
   }
 
   .pagina__mapa {

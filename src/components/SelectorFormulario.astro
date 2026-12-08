@@ -60,7 +60,7 @@ const pref = `sel-${id}`;
 
 <style>
   .selector {
-    max-width: 40rem;
+    max-width: 48rem;
   }
 
   .selector__grupo {
@@ -92,17 +92,28 @@ const pref = `sel-${id}`;
     grid-template-columns: auto 1fr;
     gap: 0.75rem;
     align-items: start;
-    padding: 1rem 1.25rem;
-    border: 2px solid var(--vn-arena);
-    border-left: 6px solid var(--vn-granate);
-    border-radius: 4px;
+    height: 100%;
+    padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+    border: 2px solid color-mix(in srgb, var(--vn-carbon) 12%, transparent);
+    border-radius: var(--vn-radio-tarjeta);
     background: var(--vn-blanco);
+    box-shadow: var(--vn-sombra-suave);
     cursor: pointer;
+    transition: transform var(--vn-transicion), box-shadow var(--vn-transicion), border-color var(--vn-transicion),
+      background-color var(--vn-transicion);
   }
 
+  .selector__opcion:hover {
+    transform: translateY(-2px);
+    border-color: var(--vn-granate);
+    box-shadow: var(--vn-sombra-elevada);
+  }
+
+  /* Opción elegida: borde granate, fondo arena y franja roja a la izquierda */
   .selector__opcion:has(input:checked) {
     border-color: var(--vn-granate);
     background: var(--vn-arena);
+    box-shadow: inset 6px 0 0 var(--vn-rojo), var(--vn-sombra-suave);
   }
 
   .selector__opcion:has(input:focus-visible) {
@@ -124,6 +135,8 @@ const pref = `sel-${id}`;
 
   .selector__etiqueta {
     font-weight: 600;
+    font-size: 20px;
+    line-height: 28px;
     color: var(--vn-granate);
   }
 
